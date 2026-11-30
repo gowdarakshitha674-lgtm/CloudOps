@@ -1,0 +1,6 @@
+{
+  "name": "CloudOps",
+  "description": "An Automated Cloud Deployment and Application Monitoring Platform integrating GitHub Actions, Docker, AWS EC2, Prometheus, and Grafana.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1917 @@
+{
+  "projects": [
+    {
+      "id": "proj-gateway",
+      "name": "Edge API Gateway",
+      "slug": "edge-api-gateway",
+      "description": "Unified GraphQL and REST ingress proxy with JWT verification and rate limiting.",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "webhookId": "wh_829104a",
+      "webhookActive": true,
+      "autoDeploy": true,
+      "runtime": "Node.js 22 · Express",
+      "dockerfilePath": "./Dockerfile",
+      "buildCommand": "npm ci && npm run build",
+      "testCommand": "npm test -- --ci",
+      "healthCheckPath": "/healthz",
+      "targetInstanceId": "ec2-prod-us-east-1a",
+      "containerPort": 8080,
+      "hostPort": 443,
+      "currentImageTag": "v2.14.3-a9c41e2",
+      "lastCommitSha": "a9c41e2",
+      "lastCommitMessage": "feat: tighten rate limiter sliding window cache",
+      "lastCommitAuthor": "rakshitha.gowda",
+      "lastDeployedAt": "2026-11-30T13:04:55.336Z",
+      "status": "healthy",
+      "liveUrl": "https://gateway.cloudops.internal"
+    },
+    {
+      "id": "proj-billing",
+      "name": "Billing Ledger Service",
+      "slug": "billing-ledger-service",
+      "description": "Idempotent invoice processor and usage metering worker backed by webhook queues.",
+      "githubRepo": "cloudops-org/billing-ledger",
+      "branch": "main",
+      "webhookId": "wh_441092b",
+      "webhookActive": true,
+      "autoDeploy": true,
+      "runtime": "Node.js 22 · TypeScript",
+      "dockerfilePath": "./docker/Dockerfile.prod",
+      "buildCommand": "npm ci && tsc -p tsconfig.build.json",
+      "testCommand": "npm run test:unit && npm run test:contract",
+      "healthCheckPath": "/api/v1/health",
+      "targetInstanceId": "ec2-prod-ap-south-1b",
+      "containerPort": 3001,
+      "hostPort": 8443,
+      "currentImageTag": "v1.9.0-4f7b02d",
+      "lastCommitSha": "4f7b02d",
+      "lastCommitMessage": "fix: handle multi-currency rounding precision",
+      "lastCommitAuthor": "ananya.rao",
+      "lastDeployedAt": "2026-11-30T10:46:55.337Z",
+      "status": "healthy",
+      "liveUrl": "https://billing.cloudops.internal"
+    },
+    {
+      "id": "proj-web",
+      "name": "Customer Portal UI",
+      "slug": "customer-portal-ui",
+      "description": "React single-page frontend served via hardened NGINX Alpine container.",
+      "githubRepo": "cloudops-org/customer-portal",
+      "branch": "main",
+      "webhookId": "wh_771203c",
+      "webhookActive": true,
+      "autoDeploy": true,
+      "runtime": "React 19 · NGINX Alpine",
+      "dockerfilePath": "./Dockerfile",
+      "buildCommand": "npm ci && npm run build",
+      "testCommand": "npm run test:e2e:smoke",
+      "healthCheckPath": "/",
+      "targetInstanceId": "ec2-prod-us-east-1a",
+      "containerPort": 80,
+      "hostPort": 8081,
+      "currentImageTag": "v4.2.1-e31d98a",
+      "lastCommitSha": "e31d98a",
+      "lastCommitMessage": "perf: preload telemetry dashboard chunks",
+      "lastCommitAuthor": "daniel.park",
+      "lastDeployedAt": "2026-11-30T07:46:55.337Z",
+      "status": "healthy",
+      "liveUrl": "https://portal.cloudops.internal"
+    },
+    {
+      "id": "proj-indexer",
+      "name": "Telemetry Log Indexer",
+      "slug": "telemetry-log-indexer",
+      "description": "Streaming log aggregator shipping structured container events into Prometheus.",
+      "githubRepo": "cloudops-org/telemetry-indexer",
+      "branch": "develop",
+      "webhookId": "wh_992011d",
+      "webhookActive": true,
+      "autoDeploy": false,
+      "runtime": "Go 1.23 · Alpine",
+      "dockerfilePath": "./Dockerfile",
+      "buildCommand": "go build -o bin/indexer ./cmd/indexer",
+      "testCommand": "go test ./...",
+      "healthCheckPath": "/metrics",
+      "targetInstanceId": "ec2-stg-eu-west-1a",
+      "containerPort": 9091,
+      "hostPort": 9091,
+      "currentImageTag": "v0.8.4-71ca09f",
+      "lastCommitSha": "71ca09f",
+      "lastCommitMessage": "chore: tune batch flush interval to 500ms",
+      "lastCommitAuthor": "liam.oconnor",
+      "lastDeployedAt": "2026-11-29T19:46:55.337Z",
+      "status": "degraded",
+      "liveUrl": "https://indexer-stg.cloudops.internal"
+    }
+  ],
+  "pipelines": [
+    {
+      "id": "run-148",
+      "runNumber": 148,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "a9c41e2",
+      "commitMessage": "feat: tighten rate limiter sliding window cache",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "status": "succeeded",
+      "dockerImageTag": "v2.14.3-a9c41e2",
+      "imageSizeMb": 142,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-11-30T13:02:55.337Z",
+      "finishedAt": "2026-11-30T13:04:55.337Z",
+      "durationSec": 118,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 8,
+          "logs": [
+            "[webhook] Verified X-Hub-Signature-256 for delivery #89124",
+            "[git] Fetching cloudops-org/edge-api-gateway@main (a9c41e2)",
+            "[git] Checked out commit a9c41e2 by rakshitha.gowda"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 29,
+          "logs": [
+            "[npm] Installing locked dependencies via npm ci (248 packages)",
+            "[tsc] Type-checking TypeScript sources: 0 errors",
+            "[build] Bundle compiled cleanly in 4.2s"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 34,
+          "logs": [
+            "[test] Running 64 unit & integration assertions...",
+            "[test] rate-limiter.spec.ts: 18/18 passed",
+            "[test] jwt-verify.spec.ts: 22/22 passed",
+            "[test] gateway-routes.spec.ts: 24/24 passed (coverage 91.4%)"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 31,
+          "logs": [
+            "[docker] Building multi-stage image ghcr.io/cloudops-org/edge-api-gateway:v2.14.3-a9c41e2",
+            "[docker] Exported layer cache (142 MB compressed)",
+            "[trivy] Vulnerability scan complete: 0 CRITICAL, 0 HIGH",
+            "[docker] Pushed digest sha256:9d18e4f... to registry"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent-us-east-1",
+          "status": "passed",
+          "durationSec": 16,
+          "logs": [
+            "[ec2] Connecting to prod-app-node-01 (10.0.14.22)",
+            "[docker] Pulling v2.14.3-a9c41e2 on target host",
+            "[health] GET http://127.0.0.1:8080/healthz -> 200 OK (11ms)",
+            "[nginx] Upstream switched cleanly with zero dropped requests"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-147",
+      "runNumber": 147,
+      "projectId": "proj-billing",
+      "projectName": "Billing Ledger Service",
+      "githubRepo": "cloudops-org/billing-ledger",
+      "branch": "main",
+      "commitSha": "4f7b02d",
+      "commitMessage": "fix: handle multi-currency rounding precision",
+      "triggeredBy": "ananya.rao",
+      "triggerType": "github_push",
+      "status": "succeeded",
+      "dockerImageTag": "v1.9.0-4f7b02d",
+      "imageSizeMb": 186,
+      "cveCritical": 0,
+      "cveHigh": 1,
+      "startedAt": "2026-11-30T10:46:55.337Z",
+      "finishedAt": "2026-11-30T10:49:09.337Z",
+      "durationSec": 134,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 9,
+          "logs": [
+            "[webhook] Verified X-Hub-Signature-256 for delivery #89119",
+            "[git] Checked out commit 4f7b02d on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 36,
+          "logs": [
+            "[npm] Installed 312 dependencies",
+            "[tsc] TypeScript compilation succeeded"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 41,
+          "logs": [
+            "[test] Unit tests: 49/49 passed",
+            "[test] Contract tests: 14/14 passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 32,
+          "logs": [
+            "[docker] Built ghcr.io/cloudops-org/billing-ledger:v1.9.0-4f7b02d (186 MB)",
+            "[trivy] 0 CRITICAL, 1 HIGH (base alpine patch queued)"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent-ap-south-1",
+          "status": "passed",
+          "durationSec": 16,
+          "logs": [
+            "[ec2] Deployed container 4a12e8f3b7c9 on prod-api-node-02",
+            "[health] GET /api/v1/health -> 200 OK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-146",
+      "runNumber": 146,
+      "projectId": "proj-indexer",
+      "projectName": "Telemetry Log Indexer",
+      "githubRepo": "cloudops-org/telemetry-indexer",
+      "branch": "develop",
+      "commitSha": "d882c11",
+      "commitMessage": "wip: experimental protobuf compression buffer",
+      "triggeredBy": "liam.oconnor",
+      "triggerType": "github_push",
+      "status": "failed",
+      "dockerImageTag": "aborted",
+      "imageSizeMb": 0,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-11-30T04:46:55.337Z",
+      "finishedAt": "2026-11-30T04:47:37.337Z",
+      "durationSec": 42,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 7,
+          "logs": [
+            "[git] Checked out develop (d882c11)"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[go] Built binary bin/indexer"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "failed",
+          "durationSec": 16,
+          "logs": [
+            "[go test] FAIL: TestProtobufFlushBuffer expected 512 bytes, got 496",
+            "[ci] Automated tests failed. Halting Docker build and EC2 deployment."
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[ci] Skipped due to upstream test failure."
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent-eu-west-1",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[ci] Skipped; active production container remains unchanged."
+          ]
+        }
+      ]
+    }
+  ],
+  "instances": [
+    {
+      "id": "ec2-prod-us-east-1a",
+      "name": "prod-app-node-01",
+      "instanceType": "c6i.large",
+      "region": "us-east-1",
+      "availabilityZone": "us-east-1a",
+      "publicIp": "54.198.42.118",
+      "privateIp": "10.0.14.22",
+      "vcpus": 2,
+      "memoryGb": 4,
+      "os": "Ubuntu 24.04 LTS",
+      "dockerVersion": "27.3.1",
+      "state": "running",
+      "cpuPercent": 45.8,
+      "memoryPercent": 41.6,
+      "networkInMbps": 71,
+      "networkOutMbps": 99.4,
+      "uptimeDays": 47
+    },
+    {
+      "id": "ec2-prod-ap-south-1b",
+      "name": "prod-api-node-02",
+      "instanceType": "t3.large",
+      "region": "ap-south-1",
+      "availabilityZone": "ap-south-1b",
+      "publicIp": "13.235.104.77",
+      "privateIp": "10.0.28.15",
+      "vcpus": 2,
+      "memoryGb": 8,
+      "os": "Ubuntu 24.04 LTS",
+      "dockerVersion": "27.3.1",
+      "state": "running",
+      "cpuPercent": 29.7,
+      "memoryPercent": 36.4,
+      "networkInMbps": 43.3,
+      "networkOutMbps": 61,
+      "uptimeDays": 31
+    },
+    {
+      "id": "ec2-stg-eu-west-1a",
+      "name": "staging-worker-01",
+      "instanceType": "t3.medium",
+      "region": "eu-west-1",
+      "availabilityZone": "eu-west-1a",
+      "publicIp": "52.19.208.45",
+      "privateIp": "10.0.42.9",
+      "vcpus": 2,
+      "memoryGb": 4,
+      "os": "Amazon Linux 2023",
+      "dockerVersion": "27.2.0",
+      "state": "running",
+      "cpuPercent": 40.8,
+      "memoryPercent": 37.3,
+      "networkInMbps": 37.1,
+      "networkOutMbps": 53.3,
+      "uptimeDays": 19
+    }
+  ],
+  "containers": [
+    {
+      "id": "cnt-gateway",
+      "containerIdShort": "9f84b2c1d0a7",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "instanceId": "ec2-prod-us-east-1a",
+      "instanceName": "prod-app-node-01",
+      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v2.14.3-a9c41e2",
+      "status": "running",
+      "replicas": 2,
+      "desiredReplicas": 2,
+      "hostPort": 443,
+      "containerPort": 8080,
+      "cpuPercent": 21.4,
+      "memoryMb": 403,
+      "memoryLimitMb": 1024,
+      "requestsPerSec": 211,
+      "p95LatencyMs": 29,
+      "errorRatePercent": 0.18,
+      "startedAt": "2026-11-30T13:04:55.337Z"
+    },
+    {
+      "id": "cnt-billing",
+      "containerIdShort": "4a12e8f3b7c9",
+      "projectId": "proj-billing",
+      "projectName": "Billing Ledger Service",
+      "instanceId": "ec2-prod-ap-south-1b",
+      "instanceName": "prod-api-node-02",
+      "imageTag": "ghcr.io/cloudops-org/billing-ledger:v1.9.0-4f7b02d",
+      "status": "running",
+      "replicas": 2,
+      "desiredReplicas": 2,
+      "hostPort": 8443,
+      "containerPort": 3001,
+      "cpuPercent": 23.9,
+      "memoryMb": 685,
+      "memoryLimitMb": 2048,
+      "requestsPerSec": 214,
+      "p95LatencyMs": 38,
+      "errorRatePercent": 0.09,
+      "startedAt": "2026-11-30T10:46:55.337Z"
+    },
+    {
+      "id": "cnt-web",
+      "containerIdShort": "c701d9e2a4b6",
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "instanceId": "ec2-prod-us-east-1a",
+      "instanceName": "prod-app-node-01",
+      "imageTag": "ghcr.io/cloudops-org/customer-portal:v4.2.1-e31d98a",
+      "status": "running",
+      "replicas": 1,
+      "desiredReplicas": 1,
+      "hostPort": 8081,
+      "containerPort": 80,
+      "cpuPercent": 21.6,
+      "memoryMb": 155,
+      "memoryLimitMb": 512,
+      "requestsPerSec": 203,
+      "p95LatencyMs": 30,
+      "errorRatePercent": 0.15,
+      "startedAt": "2026-11-30T07:46:55.337Z"
+    },
+    {
+      "id": "cnt-indexer",
+      "containerIdShort": "2b56f1a8c3d4",
+      "projectId": "proj-indexer",
+      "projectName": "Telemetry Log Indexer",
+      "instanceId": "ec2-stg-eu-west-1a",
+      "instanceName": "staging-worker-01",
+      "imageTag": "ghcr.io/cloudops-org/telemetry-indexer:v0.8.4-71ca09f",
+      "status": "degraded",
+      "replicas": 1,
+      "desiredReplicas": 1,
+      "hostPort": 9091,
+      "containerPort": 9091,
+      "cpuPercent": 40.1,
+      "memoryMb": 381,
+      "memoryLimitMb": 512,
+      "requestsPerSec": 171,
+      "p95LatencyMs": 149,
+      "errorRatePercent": 1.1,
+      "startedAt": "2026-11-29T19:46:55.337Z"
+    }
+  ],
+  "metricsHistory": {
+    "cluster": [
+      {
+        "timestamp": "2026-11-30T13:45:40.337Z",
+        "label": "13:45:40",
+        "cpuPercent": 40.2,
+        "memoryPercent": 54.7,
+        "requestsPerSec": 867,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.26,
+        "networkMbps": 317
+      },
+      {
+        "timestamp": "2026-11-30T13:45:43.337Z",
+        "label": "13:45:43",
+        "cpuPercent": 39.3,
+        "memoryPercent": 54.4,
+        "requestsPerSec": 834,
+        "p95LatencyMs": 54,
+        "errorRatePercent": 0.26,
+        "networkMbps": 313.8
+      },
+      {
+        "timestamp": "2026-11-30T13:45:46.337Z",
+        "label": "13:45:46",
+        "cpuPercent": 38.2,
+        "memoryPercent": 54,
+        "requestsPerSec": 798,
+        "p95LatencyMs": 52,
+        "errorRatePercent": 0.26,
+        "networkMbps": 310
+      },
+      {
+        "timestamp": "2026-11-30T13:45:49.337Z",
+        "label": "13:45:49",
+        "cpuPercent": 37.2,
+        "memoryPercent": 53.5,
+        "requestsPerSec": 768,
+        "p95LatencyMs": 49,
+        "errorRatePercent": 0.27,
+        "networkMbps": 306.1
+      },
+      {
+        "timestamp": "2026-11-30T13:45:52.337Z",
+        "label": "13:45:52",
+        "cpuPercent": 36.2,
+        "memoryPercent": 53.1,
+        "requestsPerSec": 741,
+        "p95LatencyMs": 45,
+        "errorRatePercent": 0.27,
+        "networkMbps": 302.6
+      },
+      {
+        "timestamp": "2026-11-30T13:45:55.337Z",
+        "label": "13:45:55",
+        "cpuPercent": 35.5,
+        "memoryPercent": 52.9,
+        "requestsPerSec": 723,
+        "p95LatencyMs": 42,
+        "errorRatePercent": 0.26,
+        "networkMbps": 300
+      },
+      {
+        "timestamp": "2026-11-30T13:45:58.337Z",
+        "label": "13:45:58",
+        "cpuPercent": 35,
+        "memoryPercent": 52.7,
+        "requestsPerSec": 711,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.27,
+        "networkMbps": 298.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:01.337Z",
+        "label": "13:46:01",
+        "cpuPercent": 35,
+        "memoryPercent": 52.6,
+        "requestsPerSec": 711,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.27,
+        "networkMbps": 298.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:04.337Z",
+        "label": "13:46:04",
+        "cpuPercent": 35.3,
+        "memoryPercent": 52.8,
+        "requestsPerSec": 723,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.26,
+        "networkMbps": 299.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:07.337Z",
+        "label": "13:46:07",
+        "cpuPercent": 36,
+        "memoryPercent": 53.1,
+        "requestsPerSec": 741,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.26,
+        "networkMbps": 302
+      },
+      {
+        "timestamp": "2026-11-30T13:46:10.337Z",
+        "label": "13:46:10",
+        "cpuPercent": 36.9,
+        "memoryPercent": 53.4,
+        "requestsPerSec": 768,
+        "p95LatencyMs": 40,
+        "errorRatePercent": 0.26,
+        "networkMbps": 305.3
+      },
+      {
+        "timestamp": "2026-11-30T13:46:13.337Z",
+        "label": "13:46:13",
+        "cpuPercent": 38,
+        "memoryPercent": 53.9,
+        "requestsPerSec": 801,
+        "p95LatencyMs": 43,
+        "errorRatePercent": 0.26,
+        "networkMbps": 309.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:16.337Z",
+        "label": "13:46:16",
+        "cpuPercent": 39.1,
+        "memoryPercent": 54.3,
+        "requestsPerSec": 834,
+        "p95LatencyMs": 47,
+        "errorRatePercent": 0.27,
+        "networkMbps": 313
+      },
+      {
+        "timestamp": "2026-11-30T13:46:19.337Z",
+        "label": "13:46:19",
+        "cpuPercent": 40,
+        "memoryPercent": 54.7,
+        "requestsPerSec": 867,
+        "p95LatencyMs": 50,
+        "errorRatePercent": 0.27,
+        "networkMbps": 316.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:22.337Z",
+        "label": "13:46:22",
+        "cpuPercent": 40.8,
+        "memoryPercent": 54.9,
+        "requestsPerSec": 897,
+        "p95LatencyMs": 53,
+        "errorRatePercent": 0.26,
+        "networkMbps": 319.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:25.337Z",
+        "label": "13:46:25",
+        "cpuPercent": 41.1,
+        "memoryPercent": 55.1,
+        "requestsPerSec": 921,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.27,
+        "networkMbps": 320.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:28.337Z",
+        "label": "13:46:28",
+        "cpuPercent": 41.2,
+        "memoryPercent": 55.1,
+        "requestsPerSec": 933,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.27,
+        "networkMbps": 320.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:31.337Z",
+        "label": "13:46:31",
+        "cpuPercent": 40.8,
+        "memoryPercent": 55,
+        "requestsPerSec": 939,
+        "p95LatencyMs": 54,
+        "errorRatePercent": 0.26,
+        "networkMbps": 319.3
+      },
+      {
+        "timestamp": "2026-11-30T13:46:34.337Z",
+        "label": "13:46:34",
+        "cpuPercent": 40.2,
+        "memoryPercent": 54.7,
+        "requestsPerSec": 933,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.26,
+        "networkMbps": 316.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:37.337Z",
+        "label": "13:46:37",
+        "cpuPercent": 39.2,
+        "memoryPercent": 54.4,
+        "requestsPerSec": 918,
+        "p95LatencyMs": 48,
+        "errorRatePercent": 0.26,
+        "networkMbps": 313.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:40.337Z",
+        "label": "13:46:40",
+        "cpuPercent": 38.2,
+        "memoryPercent": 53.9,
+        "requestsPerSec": 894,
+        "p95LatencyMs": 44,
+        "errorRatePercent": 0.26,
+        "networkMbps": 309.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:43.337Z",
+        "label": "13:46:43",
+        "cpuPercent": 37.1,
+        "memoryPercent": 53.5,
+        "requestsPerSec": 864,
+        "p95LatencyMs": 41,
+        "errorRatePercent": 0.27,
+        "networkMbps": 306
+      },
+      {
+        "timestamp": "2026-11-30T13:46:46.337Z",
+        "label": "13:46:46",
+        "cpuPercent": 36.1,
+        "memoryPercent": 53.1,
+        "requestsPerSec": 831,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.27,
+        "networkMbps": 302.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:49.337Z",
+        "label": "13:46:49",
+        "cpuPercent": 35.5,
+        "memoryPercent": 52.9,
+        "requestsPerSec": 798,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.26,
+        "networkMbps": 299.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:52.337Z",
+        "label": "13:46:52",
+        "cpuPercent": 35.1,
+        "memoryPercent": 52.7,
+        "requestsPerSec": 765,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.27,
+        "networkMbps": 298.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:55.337Z",
+        "label": "13:46:55",
+        "cpuPercent": 35,
+        "memoryPercent": 52.7,
+        "requestsPerSec": 741,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.27,
+        "networkMbps": 298.4
+      },
+      {
+        "timestamp": "2026-11-30T13:50:24.562Z",
+        "label": "13:50:24",
+        "cpuPercent": 38.1,
+        "memoryPercent": 38.5,
+        "requestsPerSec": 787,
+        "p95LatencyMs": 76,
+        "errorRatePercent": 0.44,
+        "networkMbps": 359
+      },
+      {
+        "timestamp": "2026-11-30T13:50:27.562Z",
+        "label": "13:50:27",
+        "cpuPercent": 37.7,
+        "memoryPercent": 38.5,
+        "requestsPerSec": 774,
+        "p95LatencyMs": 74,
+        "errorRatePercent": 0.44,
+        "networkMbps": 358.8
+      },
+      {
+        "timestamp": "2026-11-30T13:50:30.562Z",
+        "label": "13:50:30",
+        "cpuPercent": 39.4,
+        "memoryPercent": 38.5,
+        "requestsPerSec": 769,
+        "p95LatencyMs": 76,
+        "errorRatePercent": 0.45,
+        "networkMbps": 348.9
+      },
+      {
+        "timestamp": "2026-11-30T13:50:33.563Z",
+        "label": "13:50:33",
+        "cpuPercent": 38.8,
+        "memoryPercent": 38.4,
+        "requestsPerSec": 799,
+        "p95LatencyMs": 72,
+        "errorRatePercent": 0.45,
+        "networkMbps": 365.1
+      }
+    ],
+    "ec2-prod-us-east-1a": [
+      {
+        "timestamp": "2026-11-30T13:45:40.337Z",
+        "label": "13:45:40",
+        "cpuPercent": 42.8,
+        "memoryPercent": 58,
+        "requestsPerSec": 194,
+        "p95LatencyMs": 41,
+        "errorRatePercent": 0.25,
+        "networkMbps": 116
+      },
+      {
+        "timestamp": "2026-11-30T13:45:43.337Z",
+        "label": "13:45:43",
+        "cpuPercent": 42.8,
+        "memoryPercent": 58,
+        "requestsPerSec": 183,
+        "p95LatencyMs": 40,
+        "errorRatePercent": 0.25,
+        "networkMbps": 116
+      },
+      {
+        "timestamp": "2026-11-30T13:45:46.337Z",
+        "label": "13:45:46",
+        "cpuPercent": 42.3,
+        "memoryPercent": 57.8,
+        "requestsPerSec": 171,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.24,
+        "networkMbps": 115.4
+      },
+      {
+        "timestamp": "2026-11-30T13:45:49.337Z",
+        "label": "13:45:49",
+        "cpuPercent": 41.3,
+        "memoryPercent": 57.3,
+        "requestsPerSec": 161,
+        "p95LatencyMs": 35,
+        "errorRatePercent": 0.22,
+        "networkMbps": 114.1
+      },
+      {
+        "timestamp": "2026-11-30T13:45:52.337Z",
+        "label": "13:45:52",
+        "cpuPercent": 39.9,
+        "memoryPercent": 56.8,
+        "requestsPerSec": 152,
+        "p95LatencyMs": 31,
+        "errorRatePercent": 0.19,
+        "networkMbps": 112.5
+      },
+      {
+        "timestamp": "2026-11-30T13:45:55.337Z",
+        "label": "13:45:55",
+        "cpuPercent": 38.4,
+        "memoryPercent": 56.2,
+        "requestsPerSec": 146,
+        "p95LatencyMs": 28,
+        "errorRatePercent": 0.16,
+        "networkMbps": 110.7
+      },
+      {
+        "timestamp": "2026-11-30T13:45:58.337Z",
+        "label": "13:45:58",
+        "cpuPercent": 36.8,
+        "memoryPercent": 55.6,
+        "requestsPerSec": 142,
+        "p95LatencyMs": 25,
+        "errorRatePercent": 0.19,
+        "networkMbps": 108.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:01.337Z",
+        "label": "13:46:01",
+        "cpuPercent": 35.5,
+        "memoryPercent": 55,
+        "requestsPerSec": 142,
+        "p95LatencyMs": 23,
+        "errorRatePercent": 0.22,
+        "networkMbps": 107.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:04.337Z",
+        "label": "13:46:04",
+        "cpuPercent": 34.5,
+        "memoryPercent": 54.6,
+        "requestsPerSec": 146,
+        "p95LatencyMs": 23,
+        "errorRatePercent": 0.24,
+        "networkMbps": 106
+      },
+      {
+        "timestamp": "2026-11-30T13:46:07.337Z",
+        "label": "13:46:07",
+        "cpuPercent": 34,
+        "memoryPercent": 54.4,
+        "requestsPerSec": 152,
+        "p95LatencyMs": 24,
+        "errorRatePercent": 0.25,
+        "networkMbps": 105.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:10.337Z",
+        "label": "13:46:10",
+        "cpuPercent": 34,
+        "memoryPercent": 54.4,
+        "requestsPerSec": 161,
+        "p95LatencyMs": 26,
+        "errorRatePercent": 0.25,
+        "networkMbps": 105.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:13.337Z",
+        "label": "13:46:13",
+        "cpuPercent": 34.5,
+        "memoryPercent": 54.7,
+        "requestsPerSec": 172,
+        "p95LatencyMs": 29,
+        "errorRatePercent": 0.24,
+        "networkMbps": 106.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:16.337Z",
+        "label": "13:46:16",
+        "cpuPercent": 35.6,
+        "memoryPercent": 55.1,
+        "requestsPerSec": 183,
+        "p95LatencyMs": 33,
+        "errorRatePercent": 0.22,
+        "networkMbps": 107.3
+      },
+      {
+        "timestamp": "2026-11-30T13:46:19.337Z",
+        "label": "13:46:19",
+        "cpuPercent": 36.9,
+        "memoryPercent": 55.6,
+        "requestsPerSec": 194,
+        "p95LatencyMs": 36,
+        "errorRatePercent": 0.19,
+        "networkMbps": 108.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:22.337Z",
+        "label": "13:46:22",
+        "cpuPercent": 38.5,
+        "memoryPercent": 56.2,
+        "requestsPerSec": 204,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.16,
+        "networkMbps": 110.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:25.337Z",
+        "label": "13:46:25",
+        "cpuPercent": 40,
+        "memoryPercent": 56.8,
+        "requestsPerSec": 212,
+        "p95LatencyMs": 41,
+        "errorRatePercent": 0.19,
+        "networkMbps": 112.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:28.337Z",
+        "label": "13:46:28",
+        "cpuPercent": 41.4,
+        "memoryPercent": 57.4,
+        "requestsPerSec": 216,
+        "p95LatencyMs": 41,
+        "errorRatePercent": 0.22,
+        "networkMbps": 114.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:31.337Z",
+        "label": "13:46:31",
+        "cpuPercent": 42.3,
+        "memoryPercent": 57.8,
+        "requestsPerSec": 218,
+        "p95LatencyMs": 40,
+        "errorRatePercent": 0.24,
+        "networkMbps": 115.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:34.337Z",
+        "label": "13:46:34",
+        "cpuPercent": 42.8,
+        "memoryPercent": 58,
+        "requestsPerSec": 216,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.25,
+        "networkMbps": 116
+      },
+      {
+        "timestamp": "2026-11-30T13:46:37.337Z",
+        "label": "13:46:37",
+        "cpuPercent": 42.8,
+        "memoryPercent": 58,
+        "requestsPerSec": 211,
+        "p95LatencyMs": 34,
+        "errorRatePercent": 0.25,
+        "networkMbps": 116
+      },
+      {
+        "timestamp": "2026-11-30T13:46:40.337Z",
+        "label": "13:46:40",
+        "cpuPercent": 42.2,
+        "memoryPercent": 57.7,
+        "requestsPerSec": 203,
+        "p95LatencyMs": 30,
+        "errorRatePercent": 0.24,
+        "networkMbps": 115.3
+      },
+      {
+        "timestamp": "2026-11-30T13:46:43.337Z",
+        "label": "13:46:43",
+        "cpuPercent": 41.2,
+        "memoryPercent": 57.3,
+        "requestsPerSec": 193,
+        "p95LatencyMs": 27,
+        "errorRatePercent": 0.22,
+        "networkMbps": 114.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:46.337Z",
+        "label": "13:46:46",
+        "cpuPercent": 39.8,
+        "memoryPercent": 56.8,
+        "requestsPerSec": 182,
+        "p95LatencyMs": 25,
+        "errorRatePercent": 0.19,
+        "networkMbps": 112.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:49.337Z",
+        "label": "13:46:49",
+        "cpuPercent": 38.3,
+        "memoryPercent": 56.2,
+        "requestsPerSec": 171,
+        "p95LatencyMs": 23,
+        "errorRatePercent": 0.16,
+        "networkMbps": 110.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:52.337Z",
+        "label": "13:46:52",
+        "cpuPercent": 36.8,
+        "memoryPercent": 55.5,
+        "requestsPerSec": 160,
+        "p95LatencyMs": 23,
+        "errorRatePercent": 0.19,
+        "networkMbps": 108.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:55.337Z",
+        "label": "13:46:55",
+        "cpuPercent": 35.4,
+        "memoryPercent": 55,
+        "requestsPerSec": 152,
+        "p95LatencyMs": 25,
+        "errorRatePercent": 0.22,
+        "networkMbps": 107.1
+      },
+      {
+        "timestamp": "2026-11-30T13:50:24.562Z",
+        "label": "13:50:24",
+        "cpuPercent": 42.6,
+        "memoryPercent": 41.7,
+        "requestsPerSec": 506,
+        "p95LatencyMs": 25,
+        "errorRatePercent": 0.14,
+        "networkMbps": 203.4
+      },
+      {
+        "timestamp": "2026-11-30T13:50:27.562Z",
+        "label": "13:50:27",
+        "cpuPercent": 44.1,
+        "memoryPercent": 41.6,
+        "requestsPerSec": 456,
+        "p95LatencyMs": 26,
+        "errorRatePercent": 0.14,
+        "networkMbps": 191.5
+      },
+      {
+        "timestamp": "2026-11-30T13:50:30.562Z",
+        "label": "13:50:30",
+        "cpuPercent": 47,
+        "memoryPercent": 41.6,
+        "requestsPerSec": 417,
+        "p95LatencyMs": 30,
+        "errorRatePercent": 0.17,
+        "networkMbps": 174.9
+      },
+      {
+        "timestamp": "2026-11-30T13:50:33.563Z",
+        "label": "13:50:33",
+        "cpuPercent": 45.8,
+        "memoryPercent": 41.6,
+        "requestsPerSec": 414,
+        "p95LatencyMs": 30,
+        "errorRatePercent": 0.16,
+        "networkMbps": 170.4
+      }
+    ],
+    "ec2-prod-ap-south-1b": [
+      {
+        "timestamp": "2026-11-30T13:45:40.337Z",
+        "label": "13:45:40",
+        "cpuPercent": 54.8,
+        "memoryPercent": 65.7,
+        "requestsPerSec": 289,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.36,
+        "networkMbps": 159.1
+      },
+      {
+        "timestamp": "2026-11-30T13:45:43.337Z",
+        "label": "13:45:43",
+        "cpuPercent": 53.5,
+        "memoryPercent": 65.2,
+        "requestsPerSec": 278,
+        "p95LatencyMs": 54,
+        "errorRatePercent": 0.33,
+        "networkMbps": 157.6
+      },
+      {
+        "timestamp": "2026-11-30T13:45:46.337Z",
+        "label": "13:45:46",
+        "cpuPercent": 52,
+        "memoryPercent": 64.6,
+        "requestsPerSec": 266,
+        "p95LatencyMs": 52,
+        "errorRatePercent": 0.3,
+        "networkMbps": 155.7
+      },
+      {
+        "timestamp": "2026-11-30T13:45:49.337Z",
+        "label": "13:45:49",
+        "cpuPercent": 50.4,
+        "memoryPercent": 64,
+        "requestsPerSec": 256,
+        "p95LatencyMs": 49,
+        "errorRatePercent": 0.33,
+        "networkMbps": 153.9
+      },
+      {
+        "timestamp": "2026-11-30T13:45:52.337Z",
+        "label": "13:45:52",
+        "cpuPercent": 49,
+        "memoryPercent": 63.4,
+        "requestsPerSec": 247,
+        "p95LatencyMs": 45,
+        "errorRatePercent": 0.36,
+        "networkMbps": 152.2
+      },
+      {
+        "timestamp": "2026-11-30T13:45:55.337Z",
+        "label": "13:45:55",
+        "cpuPercent": 48,
+        "memoryPercent": 63,
+        "requestsPerSec": 241,
+        "p95LatencyMs": 42,
+        "errorRatePercent": 0.38,
+        "networkMbps": 150.9
+      },
+      {
+        "timestamp": "2026-11-30T13:45:58.337Z",
+        "label": "13:45:58",
+        "cpuPercent": 47.4,
+        "memoryPercent": 62.7,
+        "requestsPerSec": 237,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.39,
+        "networkMbps": 150.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:01.337Z",
+        "label": "13:46:01",
+        "cpuPercent": 47.3,
+        "memoryPercent": 62.7,
+        "requestsPerSec": 237,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.39,
+        "networkMbps": 150.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:04.337Z",
+        "label": "13:46:04",
+        "cpuPercent": 47.8,
+        "memoryPercent": 62.9,
+        "requestsPerSec": 241,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.38,
+        "networkMbps": 150.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:07.337Z",
+        "label": "13:46:07",
+        "cpuPercent": 48.8,
+        "memoryPercent": 63.3,
+        "requestsPerSec": 247,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.36,
+        "networkMbps": 151.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:10.337Z",
+        "label": "13:46:10",
+        "cpuPercent": 50.1,
+        "memoryPercent": 63.8,
+        "requestsPerSec": 256,
+        "p95LatencyMs": 40,
+        "errorRatePercent": 0.33,
+        "networkMbps": 153.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:13.337Z",
+        "label": "13:46:13",
+        "cpuPercent": 51.7,
+        "memoryPercent": 64.4,
+        "requestsPerSec": 267,
+        "p95LatencyMs": 43,
+        "errorRatePercent": 0.3,
+        "networkMbps": 155.3
+      },
+      {
+        "timestamp": "2026-11-30T13:46:16.337Z",
+        "label": "13:46:16",
+        "cpuPercent": 53.2,
+        "memoryPercent": 65.1,
+        "requestsPerSec": 278,
+        "p95LatencyMs": 47,
+        "errorRatePercent": 0.33,
+        "networkMbps": 157.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:19.337Z",
+        "label": "13:46:19",
+        "cpuPercent": 54.6,
+        "memoryPercent": 65.6,
+        "requestsPerSec": 289,
+        "p95LatencyMs": 50,
+        "errorRatePercent": 0.36,
+        "networkMbps": 158.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:22.337Z",
+        "label": "13:46:22",
+        "cpuPercent": 55.6,
+        "memoryPercent": 66,
+        "requestsPerSec": 299,
+        "p95LatencyMs": 53,
+        "errorRatePercent": 0.38,
+        "networkMbps": 160.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:25.337Z",
+        "label": "13:46:25",
+        "cpuPercent": 56.2,
+        "memoryPercent": 66.3,
+        "requestsPerSec": 307,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.39,
+        "networkMbps": 160.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:28.337Z",
+        "label": "13:46:28",
+        "cpuPercent": 56.3,
+        "memoryPercent": 66.3,
+        "requestsPerSec": 311,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.39,
+        "networkMbps": 160.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:31.337Z",
+        "label": "13:46:31",
+        "cpuPercent": 55.8,
+        "memoryPercent": 66.1,
+        "requestsPerSec": 313,
+        "p95LatencyMs": 54,
+        "errorRatePercent": 0.38,
+        "networkMbps": 160.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:34.337Z",
+        "label": "13:46:34",
+        "cpuPercent": 54.8,
+        "memoryPercent": 65.7,
+        "requestsPerSec": 311,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.36,
+        "networkMbps": 159.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:37.337Z",
+        "label": "13:46:37",
+        "cpuPercent": 53.4,
+        "memoryPercent": 65.2,
+        "requestsPerSec": 306,
+        "p95LatencyMs": 48,
+        "errorRatePercent": 0.33,
+        "networkMbps": 157.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:40.337Z",
+        "label": "13:46:40",
+        "cpuPercent": 51.9,
+        "memoryPercent": 64.5,
+        "requestsPerSec": 298,
+        "p95LatencyMs": 44,
+        "errorRatePercent": 0.3,
+        "networkMbps": 155.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:43.337Z",
+        "label": "13:46:43",
+        "cpuPercent": 50.4,
+        "memoryPercent": 63.9,
+        "requestsPerSec": 288,
+        "p95LatencyMs": 41,
+        "errorRatePercent": 0.33,
+        "networkMbps": 153.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:46.337Z",
+        "label": "13:46:46",
+        "cpuPercent": 49,
+        "memoryPercent": 63.4,
+        "requestsPerSec": 277,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.36,
+        "networkMbps": 152.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:49.337Z",
+        "label": "13:46:49",
+        "cpuPercent": 48,
+        "memoryPercent": 63,
+        "requestsPerSec": 266,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.38,
+        "networkMbps": 150.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:52.337Z",
+        "label": "13:46:52",
+        "cpuPercent": 47.4,
+        "memoryPercent": 62.7,
+        "requestsPerSec": 255,
+        "p95LatencyMs": 37,
+        "errorRatePercent": 0.39,
+        "networkMbps": 150.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:55.337Z",
+        "label": "13:46:55",
+        "cpuPercent": 47.4,
+        "memoryPercent": 62.7,
+        "requestsPerSec": 247,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.39,
+        "networkMbps": 150.2
+      },
+      {
+        "timestamp": "2026-11-30T13:50:24.562Z",
+        "label": "13:50:24",
+        "cpuPercent": 38.9,
+        "memoryPercent": 36.4,
+        "requestsPerSec": 199,
+        "p95LatencyMs": 48,
+        "errorRatePercent": 0.08,
+        "networkMbps": 96
+      },
+      {
+        "timestamp": "2026-11-30T13:50:27.562Z",
+        "label": "13:50:27",
+        "cpuPercent": 34.9,
+        "memoryPercent": 36.4,
+        "requestsPerSec": 204,
+        "p95LatencyMs": 46,
+        "errorRatePercent": 0.08,
+        "networkMbps": 97.7
+      },
+      {
+        "timestamp": "2026-11-30T13:50:30.562Z",
+        "label": "13:50:30",
+        "cpuPercent": 31.8,
+        "memoryPercent": 36.4,
+        "requestsPerSec": 209,
+        "p95LatencyMs": 47,
+        "errorRatePercent": 0.09,
+        "networkMbps": 102
+      },
+      {
+        "timestamp": "2026-11-30T13:50:33.563Z",
+        "label": "13:50:33",
+        "cpuPercent": 29.7,
+        "memoryPercent": 36.4,
+        "requestsPerSec": 214,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.09,
+        "networkMbps": 104.3
+      }
+    ],
+    "ec2-stg-eu-west-1a": [
+      {
+        "timestamp": "2026-11-30T13:45:40.337Z",
+        "label": "13:45:40",
+        "cpuPercent": 23,
+        "memoryPercent": 40.5,
+        "requestsPerSec": 384,
+        "p95LatencyMs": 69,
+        "errorRatePercent": 0.18,
+        "networkMbps": 41.9
+      },
+      {
+        "timestamp": "2026-11-30T13:45:43.337Z",
+        "label": "13:45:43",
+        "cpuPercent": 21.5,
+        "memoryPercent": 40,
+        "requestsPerSec": 373,
+        "p95LatencyMs": 68,
+        "errorRatePercent": 0.21,
+        "networkMbps": 40.2
+      },
+      {
+        "timestamp": "2026-11-30T13:45:46.337Z",
+        "label": "13:45:46",
+        "cpuPercent": 20.4,
+        "memoryPercent": 39.5,
+        "requestsPerSec": 361,
+        "p95LatencyMs": 66,
+        "errorRatePercent": 0.23,
+        "networkMbps": 38.9
+      },
+      {
+        "timestamp": "2026-11-30T13:45:49.337Z",
+        "label": "13:45:49",
+        "cpuPercent": 19.8,
+        "memoryPercent": 39.3,
+        "requestsPerSec": 351,
+        "p95LatencyMs": 63,
+        "errorRatePercent": 0.25,
+        "networkMbps": 38.1
+      },
+      {
+        "timestamp": "2026-11-30T13:45:52.337Z",
+        "label": "13:45:52",
+        "cpuPercent": 19.6,
+        "memoryPercent": 39.2,
+        "requestsPerSec": 342,
+        "p95LatencyMs": 59,
+        "errorRatePercent": 0.25,
+        "networkMbps": 37.9
+      },
+      {
+        "timestamp": "2026-11-30T13:45:55.337Z",
+        "label": "13:45:55",
+        "cpuPercent": 20,
+        "memoryPercent": 39.4,
+        "requestsPerSec": 336,
+        "p95LatencyMs": 56,
+        "errorRatePercent": 0.24,
+        "networkMbps": 38.4
+      },
+      {
+        "timestamp": "2026-11-30T13:45:58.337Z",
+        "label": "13:45:58",
+        "cpuPercent": 20.9,
+        "memoryPercent": 39.7,
+        "requestsPerSec": 332,
+        "p95LatencyMs": 53,
+        "errorRatePercent": 0.22,
+        "networkMbps": 39.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:01.337Z",
+        "label": "13:46:01",
+        "cpuPercent": 22.2,
+        "memoryPercent": 40.2,
+        "requestsPerSec": 332,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.2,
+        "networkMbps": 41
+      },
+      {
+        "timestamp": "2026-11-30T13:46:04.337Z",
+        "label": "13:46:04",
+        "cpuPercent": 23.7,
+        "memoryPercent": 40.9,
+        "requestsPerSec": 336,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.17,
+        "networkMbps": 42.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:07.337Z",
+        "label": "13:46:07",
+        "cpuPercent": 25.3,
+        "memoryPercent": 41.5,
+        "requestsPerSec": 342,
+        "p95LatencyMs": 52,
+        "errorRatePercent": 0.18,
+        "networkMbps": 44.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:10.337Z",
+        "label": "13:46:10",
+        "cpuPercent": 26.7,
+        "memoryPercent": 42,
+        "requestsPerSec": 351,
+        "p95LatencyMs": 54,
+        "errorRatePercent": 0.21,
+        "networkMbps": 46.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:13.337Z",
+        "label": "13:46:13",
+        "cpuPercent": 27.8,
+        "memoryPercent": 42.5,
+        "requestsPerSec": 362,
+        "p95LatencyMs": 57,
+        "errorRatePercent": 0.23,
+        "networkMbps": 47.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:16.337Z",
+        "label": "13:46:16",
+        "cpuPercent": 28.5,
+        "memoryPercent": 42.7,
+        "requestsPerSec": 373,
+        "p95LatencyMs": 61,
+        "errorRatePercent": 0.25,
+        "networkMbps": 48.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:19.337Z",
+        "label": "13:46:19",
+        "cpuPercent": 28.6,
+        "memoryPercent": 42.8,
+        "requestsPerSec": 384,
+        "p95LatencyMs": 64,
+        "errorRatePercent": 0.25,
+        "networkMbps": 48.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:22.337Z",
+        "label": "13:46:22",
+        "cpuPercent": 28.2,
+        "memoryPercent": 42.6,
+        "requestsPerSec": 394,
+        "p95LatencyMs": 67,
+        "errorRatePercent": 0.24,
+        "networkMbps": 48.2
+      },
+      {
+        "timestamp": "2026-11-30T13:46:25.337Z",
+        "label": "13:46:25",
+        "cpuPercent": 27.2,
+        "memoryPercent": 42.3,
+        "requestsPerSec": 402,
+        "p95LatencyMs": 69,
+        "errorRatePercent": 0.22,
+        "networkMbps": 47.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:28.337Z",
+        "label": "13:46:28",
+        "cpuPercent": 26,
+        "memoryPercent": 41.7,
+        "requestsPerSec": 406,
+        "p95LatencyMs": 69,
+        "errorRatePercent": 0.2,
+        "networkMbps": 45.5
+      },
+      {
+        "timestamp": "2026-11-30T13:46:31.337Z",
+        "label": "13:46:31",
+        "cpuPercent": 24.4,
+        "memoryPercent": 41.1,
+        "requestsPerSec": 408,
+        "p95LatencyMs": 68,
+        "errorRatePercent": 0.17,
+        "networkMbps": 43.7
+      },
+      {
+        "timestamp": "2026-11-30T13:46:34.337Z",
+        "label": "13:46:34",
+        "cpuPercent": 22.9,
+        "memoryPercent": 40.5,
+        "requestsPerSec": 406,
+        "p95LatencyMs": 65,
+        "errorRatePercent": 0.18,
+        "networkMbps": 41.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:37.337Z",
+        "label": "13:46:37",
+        "cpuPercent": 21.5,
+        "memoryPercent": 39.9,
+        "requestsPerSec": 401,
+        "p95LatencyMs": 62,
+        "errorRatePercent": 0.21,
+        "networkMbps": 40.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:40.337Z",
+        "label": "13:46:40",
+        "cpuPercent": 20.4,
+        "memoryPercent": 39.5,
+        "requestsPerSec": 393,
+        "p95LatencyMs": 58,
+        "errorRatePercent": 0.23,
+        "networkMbps": 38.8
+      },
+      {
+        "timestamp": "2026-11-30T13:46:43.337Z",
+        "label": "13:46:43",
+        "cpuPercent": 19.7,
+        "memoryPercent": 39.3,
+        "requestsPerSec": 383,
+        "p95LatencyMs": 55,
+        "errorRatePercent": 0.25,
+        "networkMbps": 38.1
+      },
+      {
+        "timestamp": "2026-11-30T13:46:46.337Z",
+        "label": "13:46:46",
+        "cpuPercent": 19.6,
+        "memoryPercent": 39.2,
+        "requestsPerSec": 372,
+        "p95LatencyMs": 53,
+        "errorRatePercent": 0.25,
+        "networkMbps": 37.9
+      },
+      {
+        "timestamp": "2026-11-30T13:46:49.337Z",
+        "label": "13:46:49",
+        "cpuPercent": 20.1,
+        "memoryPercent": 39.4,
+        "requestsPerSec": 361,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.24,
+        "networkMbps": 38.4
+      },
+      {
+        "timestamp": "2026-11-30T13:46:52.337Z",
+        "label": "13:46:52",
+        "cpuPercent": 21,
+        "memoryPercent": 39.8,
+        "requestsPerSec": 350,
+        "p95LatencyMs": 51,
+        "errorRatePercent": 0.22,
+        "networkMbps": 39.6
+      },
+      {
+        "timestamp": "2026-11-30T13:46:55.337Z",
+        "label": "13:46:55",
+        "cpuPercent": 22.3,
+        "memoryPercent": 40.3,
+        "requestsPerSec": 342,
+        "p95LatencyMs": 53,
+        "errorRatePercent": 0.2,
+        "networkMbps": 41.1
+      },
+      {
+        "timestamp": "2026-11-30T13:50:24.562Z",
+        "label": "13:50:24",
+        "cpuPercent": 32.7,
+        "memoryPercent": 37.4,
+        "requestsPerSec": 82,
+        "p95LatencyMs": 155,
+        "errorRatePercent": 1.1,
+        "networkMbps": 59.6
+      },
+      {
+        "timestamp": "2026-11-30T13:50:27.562Z",
+        "label": "13:50:27",
+        "cpuPercent": 34.1,
+        "memoryPercent": 37.4,
+        "requestsPerSec": 114,
+        "p95LatencyMs": 151,
+        "errorRatePercent": 1.1,
+        "networkMbps": 69.6
+      },
+      {
+        "timestamp": "2026-11-30T13:50:30.562Z",
+        "label": "13:50:30",
+        "cpuPercent": 39.3,
+        "memoryPercent": 37.4,
+        "requestsPerSec": 143,
+        "p95LatencyMs": 151,
+        "errorRatePercent": 1.1,
+        "networkMbps": 72
+      },
+      {
+        "timestamp": "2026-11-30T13:50:33.563Z",
+        "label": "13:50:33",
+        "cpuPercent": 40.8,
+        "memoryPercent": 37.3,
+        "requestsPerSec": 171,
+        "p95LatencyMs": 149,
+        "errorRatePercent": 1.1,
+        "networkMbps": 90.4
+      }
+    ]
+  },
+  "deployments": [
+    {
+      "id": "dep-501",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.3-a9c41e2",
+      "commitSha": "a9c41e2",
+      "commitMessage": "feat: tighten rate limiter sliding window cache",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-11-30T13:04:55.337Z",
+      "durationSec": 118,
+      "canRollback": true
+    },
+    {
+      "id": "dep-500",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.2-6c10e88",
+      "commitSha": "6c10e88",
+      "commitMessage": "chore: upgrade express-rate-limit to 7.4",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-11-29T11:46:55.337Z",
+      "durationSec": 112,
+      "canRollback": true
+    },
+    {
+      "id": "dep-499",
+      "projectId": "proj-billing",
+      "projectName": "Billing Ledger Service",
+      "versionTag": "v1.9.0-4f7b02d",
+      "commitSha": "4f7b02d",
+      "commitMessage": "fix: handle multi-currency rounding precision",
+      "instanceName": "prod-api-node-02",
+      "status": "succeeded",
+      "deployedBy": "ananya.rao",
+      "deployedAt": "2026-11-30T10:46:55.337Z",
+      "durationSec": 134,
+      "canRollback": true
+    },
+    {
+      "id": "dep-498",
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "versionTag": "v4.2.1-e31d98a",
+      "commitSha": "e31d98a",
+      "commitMessage": "perf: preload telemetry dashboard chunks",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "daniel.park",
+      "deployedAt": "2026-11-30T07:46:55.337Z",
+      "durationSec": 94,
+      "canRollback": true
+    },
+    {
+      "id": "dep-497",
+      "projectId": "proj-indexer",
+      "projectName": "Telemetry Log Indexer",
+      "versionTag": "v0.8.5-d882c11",
+      "commitSha": "d882c11",
+      "commitMessage": "wip: experimental protobuf compression buffer",
+      "instanceName": "staging-worker-01",
+      "status": "failed",
+      "deployedBy": "liam.oconnor",
+      "deployedAt": "2026-11-30T04:46:55.337Z",
+      "durationSec": 42,
+      "canRollback": false
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alt-302",
+      "ruleId": "rule-lat",
+      "ruleName": "P95 API Latency Degradation",
+      "severity": "warning",
+      "state": "firing",
+      "target": "staging-worker-01 · Telemetry Log Indexer",
+      "metricQuery": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service=\"telemetry-indexer\"}[5m]))",
+      "currentValue": "162 ms",
+      "threshold": "150 ms",
+      "summary": "Staging log indexer P95 flush latency exceeded 150ms threshold on eu-west-1.",
+      "triggeredAt": "2026-11-30T13:18:55.337Z"
+    },
+    {
+      "id": "alt-301",
+      "ruleId": "rule-mem",
+      "ruleName": "Container Memory Saturation",
+      "severity": "warning",
+      "state": "acknowledged",
+      "target": "staging-worker-01 · cnt-2b56f1a8",
+      "metricQuery": "container_memory_working_set_bytes / container_spec_memory_limit_bytes",
+      "currentValue": "74.6%",
+      "threshold": "85.0%",
+      "summary": "Memory consumption approached 75% during batch log replay.",
+      "triggeredAt": "2026-11-30T09:46:55.337Z",
+      "acknowledgedBy": "Liam O’Connor"
+    },
+    {
+      "id": "alt-300",
+      "ruleId": "rule-5xx",
+      "ruleName": "Elevated HTTP 5xx Error Rate",
+      "severity": "critical",
+      "state": "resolved",
+      "target": "prod-api-node-02 · Billing Ledger Service",
+      "metricQuery": "rate(http_requests_total{status=~\"5..\"}[5m])",
+      "currentValue": "0.14%",
+      "threshold": "1.00%",
+      "summary": "Transient upstream timeout resolved automatically after v1.9.0 rollout.",
+      "triggeredAt": "2026-11-29T23:46:55.337Z",
+      "resolvedAt": "2026-11-30T00:16:55.337Z"
+    }
+  ],
+  "alertRules": [
+    {
+      "id": "rule-cpu",
+      "name": "High EC2 CPU Utilization",
+      "promql": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100) > 85",
+      "thresholdLabel": "> 85% for 2m",
+      "severity": "critical",
+      "enabled": true,
+      "channel": "PagerDuty + Slack #ops-alerts"
+    },
+    {
+      "id": "rule-mem",
+      "name": "Container Memory Saturation",
+      "promql": "container_memory_working_set_bytes / container_spec_memory_limit_bytes > 0.85",
+      "thresholdLabel": "> 85% limit",
+      "severity": "warning",
+      "enabled": true,
+      "channel": "Slack #ops-alerts"
+    },
+    {
+      "id": "rule-lat",
+      "name": "P95 API Latency Degradation",
+      "promql": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 0.15",
+      "thresholdLabel": "> 150 ms",
+      "severity": "warning",
+      "enabled": true,
+      "channel": "Slack #backend-oncall"
+    },
+    {
+      "id": "rule-5xx",
+      "name": "Elevated HTTP 5xx Error Rate",
+      "promql": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m])) > 0.01",
+      "thresholdLabel": "> 1.0%",
+      "severity": "critical",
+      "enabled": true,
+      "channel": "PagerDuty + Email"
+    }
+  ],
+  "team": [
+    {
+      "id": "usr-1",
+      "name": "Rakshitha Gowda",
+      "email": "gowdarakshitha674@gmail.com",
+      "role": "Owner",
+      "title": "Lead DevOps Engineer",
+      "avatarUrl": "/src/assets/images/avatar_backend_dev_1796045871801.jpg",
+      "githubHandle": "rakshitha-gowda",
+      "assignedProjects": 4,
+      "lastActive": "Just now",
+      "mfaEnabled": true,
+      "status": "active"
+    },
+    {
+      "id": "usr-2",
+      "name": "Daniel Park",
+      "email": "daniel.park@cloudops.io",
+      "role": "DevOps Engineer",
+      "title": "Cloud Infrastructure Architect",
+      "avatarUrl": "/src/assets/images/avatar_cloud_architect_1796045870889.jpg",
+      "githubHandle": "dpark-infra",
+      "assignedProjects": 4,
+      "lastActive": "14m ago",
+      "mfaEnabled": true,
+      "status": "active"
+    },
+    {
+      "id": "usr-3",
+      "name": "Maya Chen",
+      "email": "maya.chen@cloudops.io",
+      "role": "Developer",
+      "title": "Senior Backend Engineer",
+      "avatarUrl": "/src/assets/images/avatar_lead_devops_1796045870527.jpg",
+      "githubHandle": "maya-chen",
+      "assignedProjects": 2,
+      "lastActive": "1h ago",
+      "mfaEnabled": true,
+      "status": "active"
+    },
+    {
+      "id": "usr-4",
+      "name": "Liam O'Connor",
+      "email": "liam.oconnor@cloudops.io",
+      "role": "DevOps Engineer",
+      "title": "Site Reliability Engineer",
+      "avatarUrl": "/src/assets/images/avatar_sre_engineer_1796045871882.jpg",
+      "githubHandle": "liam-sre",
+      "assignedProjects": 3,
+      "lastActive": "28m ago",
+      "mfaEnabled": true,
+      "status": "active"
+    }
+  ],
+  "lastUpdated": "2026-11-30T13:50:34.111Z",
+  "notificationPreferences": {
+    "recipientEmail": "gowdarakshitha674@gmail.com",
+    "deploymentFailures": true,
+    "highSeverityAlerts": true,
+    "newMemberInvites": true,
+    "deploymentSuccesses": false,
+    "updatedAt": "2026-11-30T13:50:34.111Z"
+  },
+  "notificationLogs": []
+}
