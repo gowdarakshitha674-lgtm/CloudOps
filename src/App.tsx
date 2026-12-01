@@ -15,6 +15,7 @@ import { CloudHostingView } from './components/views/CloudHostingView';
 import { MonitoringView } from './components/views/MonitoringView';
 import { HistoryAlertsView } from './components/views/HistoryAlertsView';
 import { TeamAccessView } from './components/views/TeamAccessView';
+import { HowItWorksView } from './components/views/HowItWorksView';
 
 async function apiJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -374,6 +375,16 @@ export default function App() {
                   onUpdateRole={handleUpdateRole}
                   onRemoveMember={handleRemoveMember}
                   onUpdateNotifications={handleUpdateNotifications}
+                />
+              )}
+
+              {activeSection === 'guide' && (
+                <HowItWorksView
+                  onNavigate={setActiveSection}
+                  onOpenPushModal={() => {
+                    setPushProjectId(state.projects[0]?.id);
+                    setPushModalOpen(true);
+                  }}
                 />
               )}
             </>

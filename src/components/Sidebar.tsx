@@ -5,6 +5,7 @@ import {
   FolderGit2,
   GitBranch,
   LayoutDashboard,
+  PlayCircle,
   Users,
   X,
 } from 'lucide-react';
@@ -18,7 +19,8 @@ export type NavSection =
   | 'hosting'
   | 'monitoring'
   | 'alerts'
-  | 'team';
+  | 'team'
+  | 'guide';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -42,6 +44,7 @@ const NAV_ITEMS: Array<{
   { id: 'monitoring', label: 'Monitoring', icon: Activity },
   { id: 'alerts', label: 'History & Alerts', icon: Bell },
   { id: 'team', label: 'Team & Access', icon: Users },
+  { id: 'guide', label: 'How It Works', icon: PlayCircle },
 ];
 
 export function Sidebar({

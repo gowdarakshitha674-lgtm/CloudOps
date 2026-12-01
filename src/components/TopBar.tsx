@@ -17,6 +17,7 @@ const SECTION_LABELS: Record<NavSection, string> = {
   monitoring: 'Prometheus & Grafana Monitoring',
   alerts: 'Deployment History & Alerts',
   team: 'Team & Access Control',
+  guide: 'How It Works · Walkthrough',
 };
 
 export function TopBar({
