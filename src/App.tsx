@@ -22,6 +22,10 @@ async function apiJson<T>(url: string, options?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Unexpected response from server (${res.status}).`);
+  }
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data?.error || `Request failed (${res.status})`);
@@ -68,7 +72,9 @@ export default function App() {
   useEffect(() => {
     if (streamPaused) return;
 
+    let pollTimer: number | null = null;
     const evtSource = new EventSource('/api/metrics/stream');
+
     evtSource.onmessage = (event) => {
       try {
         const next = JSON.parse(event.data) as CloudOpsState;
@@ -78,8 +84,24 @@ export default function App() {
       }
     };
 
+    evtSource.onerror = () => {
+      evtSource.close();
+      if (pollTimer === null) {
+        pollTimer = window.setInterval(() => {
+          apiJson<CloudOpsState>('/api/state')
+            .then((next) => setState(next))
+            .catch(() => {
+              // Retry on next tick
+            });
+        }, 3000);
+      }
+    };
+
     return () => {
       evtSource.close();
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+      }
     };
   }, [streamPaused]);
 
