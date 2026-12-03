@@ -2,6 +2,8 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { MongoClient, type Db } from 'mongodb';
+import { checkGrafana, controlDockerContainer, deployImageToEc2, getIntegrationStatus, listAwsEc2Instances, listDockerContainers, queryPrometheus, triggerJenkinsJob, verifyGithubRepository } from './integrations.ts';
 import type {
   AlertRule,
   AlertSeverity,
@@ -853,16 +855,66 @@ function createSeedState(): CloudOpsState {
   };
 }
 
+let mongoClient: MongoClient | null = null;
+let mongoDb: Db | null = null;
+let persistenceQueue: Promise<void> = Promise.resolve();
+let mongoSeeded = false;
+
+async function getMongoDb(): Promise<Db | null> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) return null;
+  if (!mongoClient) {
+    mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 5 });
+    await mongoClient.connect();
+    mongoDb = mongoClient.db(process.env.MONGODB_DB_NAME || 'cloudops');
+  }
+  return mongoDb;
+}
+
+async function hydrateStateFromMongo(): Promise<void> {
+  const db = await getMongoDb();
+  if (!db) return;
+  const stored = await db.collection<CloudOpsState & { _id: string }>('app_state').findOne({ _id: 'cloudops' });
+  if (stored) {
+    const { _id: _ignored, ...saved } = stored;
+    Object.assign(state, saved);
+    mongoSeeded = true;
+  } else if (!mongoSeeded) {
+    await db.collection('app_state').updateOne(
+      { _id: 'cloudops' },
+      { $set: { ...JSON.parse(JSON.stringify(state)), updatedAt: nowIso() } },
+      { upsert: true },
+    );
+    mongoSeeded = true;
+  }
+}
+
 function saveState(currentState: CloudOpsState): void {
+  currentState.lastUpdated = nowIso();
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    currentState.lastUpdated = nowIso();
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(STORE_PATH, JSON.stringify(currentState, null, 2), 'utf-8');
   } catch {
-    // Ignore write failures in constrained read-only environments
+    // Local JSON is a development fallback; MongoDB persistence is handled below.
   }
+  if (process.env.MONGODB_URI) {
+    const snapshot = JSON.parse(JSON.stringify(currentState)) as CloudOpsState;
+    persistenceQueue = persistenceQueue.then(async () => {
+      const db = await getMongoDb();
+      if (!db) return;
+      await db.collection('app_state').updateOne(
+        { _id: 'cloudops' },
+        { $set: { ...snapshot, updatedAt: nowIso() } },
+        { upsert: true },
+      );
+    }).catch((error) => {
+      console.error('[mongodb] Failed to persist CloudOps state:', error instanceof Error ? error.message : error);
+    });
+  }
+}
+
+async function waitForPersistence(): Promise<void> {
+  await persistenceQueue;
 }
 
 function loadState(): CloudOpsState {
@@ -1357,10 +1409,131 @@ function buildPipelineStages(project: Project, commitSha: string, imageTag: stri
 
 export function createCloudOpsApiApp(): express.Express {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({
+    limit: '1mb',
+    verify: (req, _res, buffer) => { (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer); },
+  }));
+
+  // Integration endpoints can trigger deployments and control infrastructure; require a private API token.
+  app.use('/api/integrations', (req, res, next) => {
+    const expected = process.env.CLOUDOPS_API_TOKEN;
+    const supplied = req.header('authorization')?.replace(/^Bearer\s+/i, '') || req.header('x-api-key') || '';
+    if (!expected) return res.status(503).json({ error: 'Configure CLOUDOPS_API_TOKEN before enabling integration endpoints.' });
+    const a = Buffer.from(supplied);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Unauthorized integration request.' });
+    next();
+  });
+
+  app.use('/api', async (req, res, next) => {
+    if (!process.env.MONGODB_URI || req.path === '/metrics/stream') return next();
+    try {
+      await hydrateStateFromMongo();
+      const originalJson = res.json.bind(res);
+      res.json = ((body: unknown) => {
+        void waitForPersistence().then(() => originalJson(body)).catch((error) => {
+          console.error('[mongodb] Response persistence failed:', error);
+          if (!res.headersSent) res.status(503).end('Database persistence failed');
+        });
+        return res;
+      }) as typeof res.json;
+      next();
+    } catch (error) {
+      console.error('[mongodb] Connection failed:', error instanceof Error ? error.message : error);
+      res.status(503).json({ error: 'MongoDB is configured but unavailable. Check MONGODB_URI, credentials, and Atlas Network Access.' });
+    }
+  });
+
+  app.get('/metrics', (_req, res) => {
+    const memory = process.memoryUsage();
+    res.type('text/plain').send([
+      '# HELP cloudops_process_uptime_seconds CloudOps process uptime in seconds',
+      '# TYPE cloudops_process_uptime_seconds gauge',
+      `cloudops_process_uptime_seconds ${process.uptime()}`,
+      '# HELP cloudops_projects_total Number of projects in CloudOps state',
+      '# TYPE cloudops_projects_total gauge',
+      `cloudops_projects_total ${state.projects.length}`,
+      '# HELP cloudops_pipeline_runs_total Number of recorded pipeline runs',
+      '# TYPE cloudops_pipeline_runs_total gauge',
+      `cloudops_pipeline_runs_total ${state.pipelines.length}`,
+      '# HELP cloudops_process_resident_memory_bytes Resident memory in bytes',
+      '# TYPE cloudops_process_resident_memory_bytes gauge',
+      `cloudops_process_resident_memory_bytes ${memory.rss}`,
+      '',
+    ].join('\n'));
+  });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, timestamp: nowIso() });
+    res.json({ ok: true, timestamp: nowIso(), database: process.env.MONGODB_URI ? 'configured' : 'local-json-fallback' });
+  });
+
+  app.get('/api/integrations/status', async (_req, res) => {
+    res.json(await getIntegrationStatus());
+  });
+
+  app.post('/api/integrations/github/verify', async (req, res) => {
+    try {
+      const repository = typeof req.body?.repository === 'string' ? req.body.repository.trim() : '';
+      res.json({ ok: true, repository: await verifyGithubRepository(repository) });
+    } catch (error) {
+      res.status(502).json({ error: error instanceof Error ? error.message : 'GitHub verification failed.' });
+    }
+  });
+
+  app.post('/api/integrations/aws/deploy', async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const result = await deployImageToEc2({
+        instanceId: typeof body.instanceId === 'string' ? body.instanceId : undefined,
+        image: String(body.image || ''),
+        containerName: String(body.containerName || 'cloudops-app'),
+        hostPort: Number(body.hostPort || 8080),
+        containerPort: Number(body.containerPort || 3000),
+      });
+      res.status(202).json(result);
+    } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'AWS deployment request failed.' }); }
+  });
+
+  app.get('/api/integrations/aws/instances', async (_req, res) => {
+    try { res.json({ ok: true, instances: await listAwsEc2Instances() }); }
+    catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'AWS EC2 request failed.' }); }
+  });
+
+  app.get('/api/integrations/docker/containers', async (_req, res) => {
+    try { res.json({ ok: true, containers: await listDockerContainers() }); }
+    catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Docker request failed.' }); }
+  });
+
+  app.post('/api/integrations/docker/:id/:action', async (req, res) => {
+    try {
+      const action = req.params.action;
+      if (!['start', 'stop', 'restart'].includes(action)) return res.status(400).json({ error: 'Action must be start, stop, or restart.' });
+      res.json(await controlDockerContainer(req.params.id, action as 'start' | 'stop' | 'restart'));
+    } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Docker action failed.' }); }
+  });
+
+  app.get('/api/integrations/prometheus/query', async (req, res) => {
+    try {
+      const query = typeof req.query.query === 'string' ? req.query.query : 'up';
+      if (query.length > 500) return res.status(400).json({ error: 'Prometheus query is too long.' });
+      res.json(await queryPrometheus(query));
+    } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Prometheus request failed.' }); }
+  });
+
+  app.get('/api/integrations/grafana/health', async (_req, res) => {
+    try { res.json(await checkGrafana()); }
+    catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Grafana request failed.' }); }
+  });
+
+  app.post('/api/integrations/jenkins/trigger', async (req, res) => {
+    try {
+      const job = typeof req.body?.job === 'string' ? req.body.job : process.env.JENKINS_DEFAULT_JOB;
+      if (!job) return res.status(400).json({ error: 'Provide a Jenkins job name or configure JENKINS_DEFAULT_JOB.' });
+      const result = await triggerJenkinsJob(job, req.body?.parameters ?? {});
+      return res.status(202).json({ ok: true, ...result });
+    } catch (error) {
+      return res.status(502).json({ error: error instanceof Error ? error.message : 'Jenkins request failed.' });
+    }
   });
 
   app.get('/api/state', (_req, res) => {
@@ -1541,8 +1714,35 @@ export function createCloudOpsApiApp(): express.Express {
     res.json({ ok: true });
   });
 
-  app.post('/api/webhooks/github', (req, res) => {
+  app.post('/api/webhooks/github', async (req, res) => {
     const body = req.body ?? {};
+    const signature = req.header('x-hub-signature-256');
+    if (signature) {
+      const secret = process.env.GITHUB_WEBHOOK_SECRET;
+      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+      if (!secret || !rawBody) return res.status(401).json({ error: 'GitHub webhook secret or raw request body is unavailable.' });
+      const expected = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+      const a = Buffer.from(signature);
+      const b = Buffer.from(expected);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Invalid GitHub webhook signature.' });
+      if (req.header('x-github-event') !== 'push') return res.status(202).json({ ok: true, ignored: true, reason: 'Only push events trigger deployments.' });
+      const repoFullName = body.repository?.full_name;
+      const matchingProject = state.projects.find((item) => item.githubRepo.toLowerCase() === String(repoFullName || '').toLowerCase());
+      if (!matchingProject) return res.status(404).json({ error: 'No CloudOps project is configured for this GitHub repository.' });
+      const job = process.env.JENKINS_DEFAULT_JOB;
+      if (!job) return res.status(202).json({ ok: true, verified: true, message: 'Webhook verified. Configure JENKINS_DEFAULT_JOB to trigger Jenkins.' });
+      try {
+        const triggered = await triggerJenkinsJob(job, {
+          REPOSITORY: repoFullName,
+          BRANCH: String(body.ref || '').replace('refs/heads/', ''),
+          COMMIT_SHA: String(body.after || ''),
+          PROJECT_ID: matchingProject.id,
+        });
+        return res.status(202).json({ ok: true, triggered: 'jenkins', ...triggered });
+      } catch (error) {
+        return res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to trigger Jenkins.' });
+      }
+    }
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
     const project = state.projects.find((p) => p.id === projectId);
     if (!project) {
@@ -1694,7 +1894,7 @@ export function createCloudOpsApiApp(): express.Express {
     res.status(202).json({ pipeline: run });
   });
 
-  app.post('/api/containers/:id/action', (req, res) => {
+  app.post('/api/containers/:id/action', async (req, res) => {
     const container = state.containers.find((c) => c.id === req.params.id);
     if (!container) {
       res.status(404).json({ error: 'Container not found.' });
@@ -1702,6 +1902,14 @@ export function createCloudOpsApiApp(): express.Express {
     }
     const action = req.body?.action;
     const project = state.projects.find((p) => p.id === container.projectId);
+    if (process.env.DOCKER_HOST && ['start', 'stop', 'restart'].includes(action)) {
+      try {
+        await controlDockerContainer(container.containerIdShort, action as 'start' | 'stop' | 'restart');
+      } catch (error) {
+        res.status(502).json({ error: error instanceof Error ? error.message : 'Docker Engine action failed.' });
+        return;
+      }
+    }
 
     if (action === 'stop') {
       container.status = 'stopped';
@@ -1716,7 +1924,7 @@ export function createCloudOpsApiApp(): express.Express {
       container.requestsPerSec = 110;
       if (project) project.status = 'healthy';
     } else if (action === 'restart') {
-      container.containerIdShort = crypto.randomBytes(6).toString('hex');
+      if (!process.env.DOCKER_HOST) container.containerIdShort = crypto.randomBytes(6).toString('hex');
       if (IS_VERCEL) {
         container.status = 'running';
         container.startedAt = nowIso();
