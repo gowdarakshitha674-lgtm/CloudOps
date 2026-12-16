@@ -24,3 +24,7 @@ The dashboard includes preloaded demo records and a **Simulate Git Push** workfl
 ## Vercel
 
 The Express API is exposed through `api/index.ts`. Configure secrets in Vercel Project Settings → Environment Variables and redeploy. MongoDB Atlas is used as the persistent state store when `MONGODB_URI` is configured. Vercel functions cannot access your laptop's Docker socket; use a secure remote Docker service or self-host the backend on a machine that can access Docker.
+
+## GitHub Webhook Integration
+
+CloudOps is connected to GitHub through a webhook to receive repository push events.
