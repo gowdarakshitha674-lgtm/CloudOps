@@ -6,3 +6,9 @@ dist
 !.env.example
 coverage
 *.log
+*.zip
+data
+.aistudio
+tests
+jest.config.cjs
+build-metadata.json

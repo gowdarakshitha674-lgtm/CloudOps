@@ -203,12 +203,21 @@ export interface NotificationLogEntry {
   status: 'queued' | 'delivered';
 }
 
+export type IntegrationStatus =
+  | 'connected'
+  | 'configured'
+  | 'disconnected'
+  | 'error'
+  | 'not_configured';
+
 export interface IntegrationDetail {
   configured: boolean;
   connected: boolean;
+  status?: IntegrationStatus;
   mode: string;
   endpoint: string;
   detail: string;
+  error?: string;
 }
 
 export interface IntegrationSummary {
@@ -236,4 +245,9 @@ export interface CloudOpsState {
   notificationLogs: NotificationLogEntry[];
   integrations: IntegrationSummary;
   lastUpdated: string;
+}
+
+export interface CloudOpsStateDocument extends CloudOpsState {
+  _id: string;
+  updatedAt?: string;
 }

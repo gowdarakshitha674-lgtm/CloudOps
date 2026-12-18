@@ -3,16 +3,47 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { MongoClient, type Db } from 'mongodb';
-import { checkGrafana, controlDockerContainer, deployImageToEc2, getIntegrationStatus, listAwsEc2Instances, listDockerContainers, queryPrometheus, triggerJenkinsJob, verifyGithubRepository } from './integrations.ts';
+import {
+  checkGrafana,
+  controlDockerContainer,
+  deployImageToEc2,
+  listAwsEc2Instances,
+  listDockerContainers,
+  queryPrometheus,
+  triggerJenkinsJob,
+  verifyGithubRepository,
+} from './integrations.ts';
+import { getMongoStatus, isMongoConfigured, markMongoConnectionState } from './_db.ts';
+import {
+  checkAllIntegrations,
+  collectRealHostStats,
+  fetchAwsEc2Instances,
+  fetchGitHubRepoMetadata,
+  fetchJenkinsBuildDetails,
+  listRealDockerContainers,
+  promActiveContainers,
+  promActiveRequests,
+  promDeploymentsTotal,
+  promFiringAlerts,
+  promHttpErrorsTotal,
+  promHttpRequestDurationSeconds,
+  promHttpRequestsTotal,
+  promProcessUptimeSeconds,
+  promRegistry,
+  queryPrometheusInstant,
+  verifyGitHubSignature,
+} from './_integrations.ts';
 import type {
   AlertRule,
   AlertSeverity,
   CloudAlert,
   CloudOpsState,
+  CloudOpsStateDocument,
   DeploymentRecord,
   DockerContainer,
   Ec2Instance,
   EmailNotificationPreferences,
+  IntegrationSummary,
   MetricPoint,
   NotificationLogEntry,
   PipelineRun,
@@ -92,10 +123,12 @@ function generateInitialMetricsHistory(
         label,
         cpuPercent: cpu,
         memoryPercent: mem,
+        diskPercent: inst.diskPercent,
         requestsPerSec: req,
         p95LatencyMs: lat,
         errorRatePercent: err,
         networkMbps: net,
+        uptimeSeconds: inst.uptimeSeconds,
       });
 
       totalCpu += cpu;
@@ -107,19 +140,79 @@ function generateInitialMetricsHistory(
     }
 
     const count = instances.length || 1;
+    const avgDisk = instances.reduce((acc, item) => acc + item.diskPercent, 0) / count;
+    const maxUptime = instances.reduce((acc, item) => Math.max(acc, item.uptimeSeconds), 0);
     history.cluster.push({
       timestamp: t.toISOString(),
       label,
       cpuPercent: Number((totalCpu / count).toFixed(1)),
       memoryPercent: Number((totalMem / count).toFixed(1)),
+      diskPercent: Number(avgDisk.toFixed(1)),
       requestsPerSec: totalReq,
       p95LatencyMs: Math.round(totalLat / count),
       errorRatePercent: Number((totalErr / count).toFixed(2)),
       networkMbps: Number(totalNet.toFixed(1)),
+      uptimeSeconds: maxUptime,
     });
   }
 
   return history;
+}
+
+function createDefaultIntegrations(): IntegrationSummary {
+  const mongo = getMongoStatus();
+  return {
+    mongodb: mongo,
+    github: {
+      configured: Boolean(process.env.GITHUB_TOKEN?.trim() || process.env.GITHUB_WEBHOOK_SECRET?.trim()),
+      connected: false,
+      status: process.env.GITHUB_TOKEN?.trim() || process.env.GITHUB_WEBHOOK_SECRET?.trim() ? 'configured' : 'not_configured',
+      mode: 'github-api',
+      endpoint: 'https://api.github.com',
+      detail: 'Awaiting GitHub connector verification',
+    },
+    jenkins: {
+      configured: Boolean(process.env.JENKINS_URL?.trim()),
+      connected: false,
+      status: process.env.JENKINS_URL?.trim() ? 'configured' : 'not_configured',
+      mode: 'jenkins-rest-api',
+      endpoint: process.env.JENKINS_URL?.trim() || 'Not configured (JENKINS_URL unset)',
+      detail: 'Awaiting Jenkins connectivity check',
+    },
+    docker: {
+      configured: Boolean(process.env.DOCKER_HOST?.trim() || process.env.DOCKER_SOCKET_PATH?.trim()),
+      connected: false,
+      status: process.env.DOCKER_HOST?.trim() || process.env.DOCKER_SOCKET_PATH?.trim() ? 'configured' : 'not_configured',
+      mode: 'docker-engine',
+      endpoint: process.env.DOCKER_HOST?.trim() || process.env.DOCKER_SOCKET_PATH?.trim() || '/var/run/docker.sock',
+      detail: 'Awaiting Docker daemon check',
+    },
+    awsEc2: {
+      configured: Boolean(process.env.AWS_ACCESS_KEY_ID?.trim() && process.env.AWS_SECRET_ACCESS_KEY?.trim()),
+      connected: false,
+      status: process.env.AWS_ACCESS_KEY_ID?.trim() && process.env.AWS_SECRET_ACCESS_KEY?.trim() ? 'configured' : 'not_configured',
+      mode: 'aws-ec2-sdk',
+      endpoint: `ec2.${process.env.AWS_REGION?.trim() || 'us-east-1'}.amazonaws.com`,
+      detail: 'Awaiting AWS EC2 check',
+    },
+    prometheus: {
+      configured: Boolean(process.env.PROMETHEUS_URL?.trim()),
+      connected: false,
+      status: process.env.PROMETHEUS_URL?.trim() ? 'configured' : 'not_configured',
+      mode: 'prom-client-exporter',
+      endpoint: process.env.PROMETHEUS_URL?.trim() || '/metrics',
+      detail: 'Backend /metrics exporter active',
+    },
+    grafana: {
+      configured: Boolean(process.env.GRAFANA_URL?.trim()),
+      connected: false,
+      status: process.env.GRAFANA_URL?.trim() ? 'configured' : 'not_configured',
+      mode: 'grafana-server',
+      endpoint: process.env.GRAFANA_URL?.trim() || 'Not configured (GRAFANA_URL unset)',
+      detail: 'Awaiting Grafana health check',
+    },
+    checkedAt: nowIso(),
+  };
 }
 
 function createSeedState(): CloudOpsState {
@@ -139,9 +232,14 @@ function createSeedState(): CloudOpsState {
       state: 'running',
       cpuPercent: 38.4,
       memoryPercent: 56.2,
+      diskPercent: 42.1,
       networkInMbps: 42.6,
       networkOutMbps: 68.1,
       uptimeDays: 47,
+      uptimeSeconds: 47 * 86400,
+      securityGroups: ['sg-cloudops-prod-ingress'],
+      openPorts: [22, 80, 443, 3000, 9090, 9100],
+      source: 'managed',
     },
     {
       id: 'ec2-prod-ap-south-1b',
@@ -158,9 +256,14 @@ function createSeedState(): CloudOpsState {
       state: 'running',
       cpuPercent: 51.8,
       memoryPercent: 64.5,
+      diskPercent: 48.3,
       networkInMbps: 61.2,
       networkOutMbps: 94.3,
       uptimeDays: 31,
+      uptimeSeconds: 31 * 86400,
+      securityGroups: ['sg-cloudops-api-tier'],
+      openPorts: [22, 443, 8443, 9100],
+      source: 'managed',
     },
     {
       id: 'ec2-stg-eu-west-1a',
@@ -177,9 +280,14 @@ function createSeedState(): CloudOpsState {
       state: 'running',
       cpuPercent: 24.1,
       memoryPercent: 41.0,
+      diskPercent: 35.6,
       networkInMbps: 18.4,
       networkOutMbps: 24.9,
       uptimeDays: 19,
+      uptimeSeconds: 19 * 86400,
+      securityGroups: ['sg-cloudops-staging'],
+      openPorts: [22, 8080, 9091, 9100],
+      source: 'managed',
     },
   ];
 
@@ -311,6 +419,7 @@ function createSeedState(): CloudOpsState {
       p95LatencyMs: 34,
       errorRatePercent: 0.06,
       startedAt: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
+      source: 'managed',
     },
     {
       id: 'cnt-billing',
@@ -332,6 +441,7 @@ function createSeedState(): CloudOpsState {
       p95LatencyMs: 58,
       errorRatePercent: 0.14,
       startedAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+      source: 'managed',
     },
     {
       id: 'cnt-web',
@@ -353,6 +463,7 @@ function createSeedState(): CloudOpsState {
       p95LatencyMs: 18,
       errorRatePercent: 0.02,
       startedAt: new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
+      source: 'managed',
     },
     {
       id: 'cnt-indexer',
@@ -374,6 +485,7 @@ function createSeedState(): CloudOpsState {
       p95LatencyMs: 162,
       errorRatePercent: 1.45,
       startedAt: new Date(Date.now() - 18 * 3600 * 1000).toISOString(),
+      source: 'managed',
     },
   ];
 
@@ -389,6 +501,7 @@ function createSeedState(): CloudOpsState {
       commitMessage: 'feat: tighten rate limiter sliding window cache',
       triggeredBy: 'rakshitha.gowda',
       triggerType: 'github_push',
+      provider: 'github-actions',
       status: 'succeeded',
       dockerImageTag: 'v2.14.3-a9c41e2',
       imageSizeMb: 142,
@@ -474,6 +587,7 @@ function createSeedState(): CloudOpsState {
       commitMessage: 'fix: handle multi-currency rounding precision',
       triggeredBy: 'ananya.rao',
       triggerType: 'github_push',
+      provider: 'github-actions',
       status: 'succeeded',
       dockerImageTag: 'v1.9.0-4f7b02d',
       imageSizeMb: 186,
@@ -551,6 +665,7 @@ function createSeedState(): CloudOpsState {
       commitMessage: 'wip: experimental protobuf compression buffer',
       triggeredBy: 'liam.oconnor',
       triggerType: 'github_push',
+      provider: 'github-actions',
       status: 'failed',
       dockerImageTag: 'aborted',
       imageSizeMb: 0,
@@ -851,22 +966,32 @@ function createSeedState(): CloudOpsState {
     team,
     notificationPreferences,
     notificationLogs,
+    integrations: createDefaultIntegrations(),
     lastUpdated: nowIso(),
   };
 }
 
+const APP_STATE_COLLECTION = 'app_state';
 let mongoClient: MongoClient | null = null;
 let mongoDb: Db | null = null;
 let persistenceQueue: Promise<void> = Promise.resolve();
 let mongoSeeded = false;
 
 async function getMongoDb(): Promise<Db | null> {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) return null;
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri || !isMongoConfigured()) return null;
   if (!mongoClient) {
-    mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 5 });
-    await mongoClient.connect();
-    mongoDb = mongoClient.db(process.env.MONGODB_DB_NAME || 'cloudops');
+    try {
+      mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 5 });
+      await mongoClient.connect();
+      mongoDb = mongoClient.db(process.env.MONGODB_DB_NAME?.trim() || 'cloudops');
+      markMongoConnectionState(true);
+    } catch (error) {
+      mongoClient = null;
+      mongoDb = null;
+      markMongoConnectionState(false, error instanceof Error ? error.message : 'MongoDB connection failed');
+      throw error;
+    }
   }
   return mongoDb;
 }
@@ -874,15 +999,18 @@ async function getMongoDb(): Promise<Db | null> {
 async function hydrateStateFromMongo(): Promise<void> {
   const db = await getMongoDb();
   if (!db) return;
-  const stored = await db.collection<CloudOpsState & { _id: string }>('app_state').findOne({ _id: 'cloudops' });
+  const collection = db.collection<CloudOpsStateDocument>(APP_STATE_COLLECTION);
+  const stored = await collection.findOne({ _id: 'cloudops' });
+  markMongoConnectionState(true);
   if (stored) {
-    const { _id: _ignored, ...saved } = stored;
-    Object.assign(state, saved);
+    const { _id: _ignoredId, updatedAt: _ignoredUpdatedAt, ...saved } = stored;
+    Object.assign(state, normalizeLoadedState(saved));
     mongoSeeded = true;
   } else if (!mongoSeeded) {
-    await db.collection('app_state').updateOne(
+    const snapshot = JSON.parse(JSON.stringify(state)) as CloudOpsState;
+    await collection.updateOne(
       { _id: 'cloudops' },
-      { $set: { ...JSON.parse(JSON.stringify(state)), updatedAt: nowIso() } },
+      { $set: { ...snapshot, updatedAt: nowIso() } },
       { upsert: true },
     );
     mongoSeeded = true;
@@ -897,17 +1025,20 @@ function saveState(currentState: CloudOpsState): void {
   } catch {
     // Local JSON is a development fallback; MongoDB persistence is handled below.
   }
-  if (process.env.MONGODB_URI) {
+  if (isMongoConfigured()) {
     const snapshot = JSON.parse(JSON.stringify(currentState)) as CloudOpsState;
     persistenceQueue = persistenceQueue.then(async () => {
       const db = await getMongoDb();
       if (!db) return;
-      await db.collection('app_state').updateOne(
+      const collection = db.collection<CloudOpsStateDocument>(APP_STATE_COLLECTION);
+      await collection.updateOne(
         { _id: 'cloudops' },
         { $set: { ...snapshot, updatedAt: nowIso() } },
         { upsert: true },
       );
+      markMongoConnectionState(true);
     }).catch((error) => {
+      markMongoConnectionState(false, error instanceof Error ? error.message : 'MongoDB write failed');
       console.error('[mongodb] Failed to persist CloudOps state:', error instanceof Error ? error.message : error);
     });
   }
@@ -917,27 +1048,59 @@ async function waitForPersistence(): Promise<void> {
   await persistenceQueue;
 }
 
+function normalizeLoadedState(parsed: CloudOpsState): CloudOpsState {
+  if (!parsed.notificationPreferences) {
+    const owner = parsed.team?.find((m) => m.role === 'Owner');
+    parsed.notificationPreferences = {
+      recipientEmail: owner?.email ?? 'gowdarakshitha674@gmail.com',
+      deploymentFailures: true,
+      highSeverityAlerts: true,
+      newMemberInvites: true,
+      deploymentSuccesses: false,
+      updatedAt: nowIso(),
+    };
+  }
+  if (!Array.isArray(parsed.notificationLogs)) {
+    parsed.notificationLogs = [];
+  }
+  parsed.instances = (parsed.instances ?? []).map((inst) => ({
+    ...inst,
+    diskPercent: typeof inst.diskPercent === 'number' ? inst.diskPercent : 42.1,
+    uptimeSeconds: typeof inst.uptimeSeconds === 'number' ? inst.uptimeSeconds : (inst.uptimeDays || 1) * 86400,
+    securityGroups: Array.isArray(inst.securityGroups) ? inst.securityGroups : ['sg-cloudops-default'],
+    openPorts: Array.isArray(inst.openPorts) ? inst.openPorts : [22, 80, 443, 3000],
+    source: inst.source ?? 'managed',
+  }));
+  parsed.containers = (parsed.containers ?? []).map((cnt) => ({
+    ...cnt,
+    source: cnt.source ?? 'managed',
+  }));
+  parsed.pipelines = (parsed.pipelines ?? []).map((run) => ({
+    ...run,
+    provider: run.provider ?? 'github-actions',
+  }));
+  if (parsed.metricsHistory) {
+    for (const key of Object.keys(parsed.metricsHistory)) {
+      parsed.metricsHistory[key] = (parsed.metricsHistory[key] ?? []).map((pt) => ({
+        ...pt,
+        diskPercent: typeof pt.diskPercent === 'number' ? pt.diskPercent : 42.1,
+        uptimeSeconds: typeof pt.uptimeSeconds === 'number' ? pt.uptimeSeconds : 3600,
+      }));
+    }
+  }
+  if (!parsed.integrations) {
+    parsed.integrations = createDefaultIntegrations();
+  }
+  return parsed;
+}
+
 function loadState(): CloudOpsState {
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as CloudOpsState;
       if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.instances)) {
-        if (!parsed.notificationPreferences) {
-          const owner = parsed.team?.find((m) => m.role === 'Owner');
-          parsed.notificationPreferences = {
-            recipientEmail: owner?.email ?? 'gowdarakshitha674@gmail.com',
-            deploymentFailures: true,
-            highSeverityAlerts: true,
-            newMemberInvites: true,
-            deploymentSuccesses: false,
-            updatedAt: nowIso(),
-          };
-        }
-        if (!Array.isArray(parsed.notificationLogs)) {
-          parsed.notificationLogs = [];
-        }
-        return parsed;
+        return normalizeLoadedState(parsed);
       }
     }
   } catch {
@@ -1106,15 +1269,21 @@ export function tickMetricsOnce(): void {
     inst.networkInMbps = Number(clamp(sumReq * 0.14 + 12 + (Math.random() - 0.5) * 6, 4, 380).toFixed(1));
     inst.networkOutMbps = Number(clamp(sumReq * 0.21 + 16 + (Math.random() - 0.5) * 8, 6, 540).toFixed(1));
 
+    const hostStats = collectRealHostStats();
+    inst.diskPercent = hostStats.diskPercent;
+    inst.uptimeSeconds = hostStats.uptimeSeconds;
+
     const point: MetricPoint = {
       timestamp: now.toISOString(),
       label,
       cpuPercent: inst.cpuPercent,
       memoryPercent: inst.memoryPercent,
+      diskPercent: inst.diskPercent,
       requestsPerSec: sumReq,
       p95LatencyMs: avgLat,
       errorRatePercent: avgErr,
       networkMbps: Number((inst.networkInMbps + inst.networkOutMbps).toFixed(1)),
+      uptimeSeconds: inst.uptimeSeconds,
     };
 
     if (!state.metricsHistory[inst.id]) {
@@ -1134,6 +1303,7 @@ export function tickMetricsOnce(): void {
   }
 
   const instCount = state.instances.length || 1;
+  const hostStats = collectRealHostStats();
   if (!state.metricsHistory.cluster) {
     state.metricsHistory.cluster = [];
   }
@@ -1142,14 +1312,20 @@ export function tickMetricsOnce(): void {
     label,
     cpuPercent: Number((clusterCpu / instCount).toFixed(1)),
     memoryPercent: Number((clusterMem / instCount).toFixed(1)),
+    diskPercent: hostStats.diskPercent,
     requestsPerSec: clusterReq,
     p95LatencyMs: Math.round(clusterLat / instCount),
     errorRatePercent: Number((clusterErr / instCount).toFixed(2)),
     networkMbps: Number(clusterNet.toFixed(1)),
+    uptimeSeconds: hostStats.uptimeSeconds,
   });
   if (state.metricsHistory.cluster.length > 30) {
     state.metricsHistory.cluster.shift();
   }
+
+  promActiveContainers.set(state.containers.filter((c) => c.status === 'running').length);
+  promFiringAlerts.set(state.alerts.filter((a) => a.state === 'firing').length);
+  promProcessUptimeSeconds.set(process.uptime());
 
   evaluateAlertRules();
   broadcastState();
@@ -1203,6 +1379,8 @@ function finalizePipelineSuccess(
     durationSec: currentRun.durationSec,
     canRollback: true,
   });
+
+  promDeploymentsTotal.inc({ status: rollbackTargetTag ? 'rolled_back' : 'succeeded', project: currentProj.slug });
 
   recordNotificationIfEnabled(
     'deployment_success',
@@ -1288,6 +1466,8 @@ function applyStageFailure(updatedRun: PipelineRun, updatedProj: Project, stageI
     triggeredAt: nowIso(),
   });
 
+  promDeploymentsTotal.inc({ status: 'failed', project: updatedProj.slug });
+
   recordNotificationIfEnabled(
     'deployment_failure',
     `[CloudOps] Build #${updatedRun.runNumber} failed on ${updatedProj.name} (${updatedRun.commitSha})`
@@ -1301,13 +1481,14 @@ function executePipeline(
   runId: string,
   projectId: string,
   simulateTestFailure: boolean,
-  rollbackTargetTag?: string
+  rollbackTargetTag?: string,
+  immediateMode = false
 ): void {
   const run = state.pipelines.find((p) => p.id === runId);
   const project = state.projects.find((p) => p.id === projectId);
   if (!run || !project) return;
 
-  if (IS_VERCEL) {
+  if (IS_VERCEL || immediateMode) {
     // Serverless environments freeze timers after response; complete deterministically before returning
     for (let idx = 0; idx < run.stages.length; idx++) {
       if (simulateTestFailure && idx === 2) {
@@ -1407,26 +1588,90 @@ function buildPipelineStages(project: Project, commitSha: string, imageTag: stri
   ];
 }
 
-export function createCloudOpsApiApp(): express.Express {
+export interface CreateCloudOpsApiOptions {
+  skipExternalSync?: boolean;
+}
+
+export function createCloudOpsApiApp(options: CreateCloudOpsApiOptions = {}): express.Express {
+  const skipExternalSync = Boolean(options.skipExternalSync);
   const app = express();
+
+  app.disable('x-powered-by');
   app.use(express.json({
     limit: '1mb',
     verify: (req, _res, buffer) => { (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer); },
   }));
 
-  // Integration endpoints can trigger deployments and control infrastructure; require a private API token.
+  // Origin-restricted CORS middleware (no wildcard on authenticated endpoints)
+  const allowedOrigins = new Set<string>(
+    [
+      process.env.APP_URL?.trim(),
+      ...(process.env.ALLOWED_ORIGINS?.split(',').map((item) => item.trim()) ?? []),
+    ].filter((value): value is string => Boolean(value))
+  );
+  app.use((req, res, next) => {
+    const origin = req.header('origin');
+    if (origin && (allowedOrigins.has(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-API-Key,X-Hub-Signature-256,X-GitHub-Event,X-Jenkins-Secret');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  // Real Prometheus HTTP instrumentation middleware
+  app.use((req, res, next) => {
+    if (req.path === '/metrics' || req.path === '/api/metrics' || req.path === '/api/metrics/stream') {
+      return next();
+    }
+    const endTimer = promHttpRequestDurationSeconds.startTimer();
+    promActiveRequests.inc();
+    res.on('finish', () => {
+      promActiveRequests.dec();
+      const routePath = req.route?.path ? String(req.route.path) : req.path.replace(/\/[a-zA-Z0-9_-]{8,}/g, '/:id');
+      const labels = {
+        method: req.method,
+        route: routePath,
+        status: String(res.statusCode),
+      };
+      endTimer(labels);
+      promHttpRequestsTotal.inc(labels);
+      if (res.statusCode >= 400) {
+        promHttpErrorsTotal.inc(labels);
+      }
+    });
+    next();
+  });
+
+  // Integration endpoints control infrastructure; require CLOUDOPS_API_TOKEN for privileged calls.
+  // GET /api/integrations/status returns sanitized non-secret connector states when unconfigured for smoke probes,
+  // and enforces CLOUDOPS_API_TOKEN whenever configured.
   app.use('/api/integrations', (req, res, next) => {
-    const expected = process.env.CLOUDOPS_API_TOKEN;
+    const expected = process.env.CLOUDOPS_API_TOKEN?.trim();
+    const isReadOnlyStatus = req.method === 'GET' && req.path === '/status';
+    const isUiSafeSync = req.method === 'POST' && req.path === '/sync';
+    if (!expected && (isReadOnlyStatus || isUiSafeSync)) {
+      return next();
+    }
+    if (!expected) {
+      return res.status(503).json({ error: 'Configure CLOUDOPS_API_TOKEN before enabling integration endpoints.' });
+    }
     const supplied = req.header('authorization')?.replace(/^Bearer\s+/i, '') || req.header('x-api-key') || '';
-    if (!expected) return res.status(503).json({ error: 'Configure CLOUDOPS_API_TOKEN before enabling integration endpoints.' });
     const a = Buffer.from(supplied);
     const b = Buffer.from(expected);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Unauthorized integration request.' });
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'Unauthorized integration request.' });
+    }
     next();
   });
 
   app.use('/api', async (req, res, next) => {
-    if (!process.env.MONGODB_URI || req.path === '/metrics/stream') return next();
+    if (!process.env.MONGODB_URI?.trim() || req.path === '/metrics/stream' || skipExternalSync) return next();
     try {
       await hydrateStateFromMongo();
       const originalJson = res.json.bind(res);
@@ -1444,31 +1689,80 @@ export function createCloudOpsApiApp(): express.Express {
     }
   });
 
-  app.get('/metrics', (_req, res) => {
-    const memory = process.memoryUsage();
-    res.type('text/plain').send([
-      '# HELP cloudops_process_uptime_seconds CloudOps process uptime in seconds',
-      '# TYPE cloudops_process_uptime_seconds gauge',
-      `cloudops_process_uptime_seconds ${process.uptime()}`,
-      '# HELP cloudops_projects_total Number of projects in CloudOps state',
-      '# TYPE cloudops_projects_total gauge',
-      `cloudops_projects_total ${state.projects.length}`,
-      '# HELP cloudops_pipeline_runs_total Number of recorded pipeline runs',
-      '# TYPE cloudops_pipeline_runs_total gauge',
-      `cloudops_pipeline_runs_total ${state.pipelines.length}`,
-      '# HELP cloudops_process_resident_memory_bytes Resident memory in bytes',
-      '# TYPE cloudops_process_resident_memory_bytes gauge',
-      `cloudops_process_resident_memory_bytes ${memory.rss}`,
-      '',
-    ].join('\n'));
-  });
+  const handleMetricsExport = async (_req: express.Request, res: express.Response) => {
+    collectRealHostStats();
+    promActiveContainers.set(state.containers.filter((c) => c.status === 'running').length);
+    promFiringAlerts.set(state.alerts.filter((a) => a.state === 'firing').length);
+    promProcessUptimeSeconds.set(process.uptime());
+    res.setHeader('Content-Type', promRegistry.contentType);
+    res.send(await promRegistry.metrics());
+  };
+
+  app.get('/metrics', handleMetricsExport);
+  app.get('/api/metrics', handleMetricsExport);
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, timestamp: nowIso(), database: process.env.MONGODB_URI ? 'configured' : 'local-json-fallback' });
+    const mongoStatus = getMongoStatus();
+    res.json({
+      ok: true,
+      timestamp: nowIso(),
+      uptimeSeconds: Math.round(process.uptime()),
+      mongodb: mongoStatus.status || (isMongoConfigured() ? 'configured' : 'local-json-fallback'),
+      database: isMongoConfigured() ? 'configured' : 'local-json-fallback',
+    });
+  });
+
+  const runSafeConnectorSync = async (): Promise<IntegrationSummary> => {
+    if (skipExternalSync) {
+      state.integrations = {
+        ...createDefaultIntegrations(),
+        checkedAt: nowIso(),
+      };
+      return state.integrations;
+    }
+
+    const summary = await checkAllIntegrations();
+    state.integrations = summary;
+
+    const liveContainers = await listRealDockerContainers();
+    if (liveContainers && liveContainers.length > 0) {
+      const managedOnly = state.containers.filter((c) => c.source !== 'docker-engine');
+      state.containers = [...liveContainers, ...managedOnly];
+    }
+
+    const liveInstances = await fetchAwsEc2Instances();
+    if (liveInstances && liveInstances.length > 0) {
+      const managedOnly = state.instances.filter((i) => i.source !== 'aws-sdk');
+      state.instances = [...liveInstances, ...managedOnly];
+    }
+
+    saveState(state);
+    broadcastState();
+    return summary;
+  };
+
+  app.post('/api/health/sync', async (_req, res) => {
+    try {
+      const integrations = await runSafeConnectorSync();
+      res.json({ ok: true, integrations });
+    } catch (error) {
+      res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to probe integrations.' });
+    }
   });
 
   app.get('/api/integrations/status', async (_req, res) => {
-    res.json(await getIntegrationStatus());
+    const integrations = skipExternalSync ? state.integrations : await checkAllIntegrations();
+    state.integrations = integrations;
+    res.json({ ok: true, integrations });
+  });
+
+  app.post('/api/integrations/sync', async (_req, res) => {
+    try {
+      const integrations = await runSafeConnectorSync();
+      res.json({ ok: true, integrations });
+    } catch (error) {
+      res.status(502).json({ error: error instanceof Error ? error.message : 'Integration sync failed.' });
+    }
   });
 
   app.post('/api/integrations/github/verify', async (req, res) => {
@@ -1534,6 +1828,231 @@ export function createCloudOpsApiApp(): express.Express {
     } catch (error) {
       return res.status(502).json({ error: error instanceof Error ? error.message : 'Jenkins request failed.' });
     }
+  });
+
+  app.get('/api/github/repo', async (req, res) => {
+    const repo = typeof req.query.repo === 'string' ? req.query.repo.trim() : '';
+    if (!repo) {
+      res.status(400).json({ error: 'Query parameter "repo" (owner/repo) is required.' });
+      return;
+    }
+    try {
+      const metadata = await fetchGitHubRepoMetadata(repo);
+      res.json(metadata);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Unable to fetch repository metadata.' });
+    }
+  });
+
+  app.get('/api/prometheus/query', async (req, res) => {
+    const expr = typeof req.query.expr === 'string' ? req.query.expr.trim() : '';
+    if (!expr) {
+      res.status(400).json({ error: 'PromQL query parameter "expr" is required.' });
+      return;
+    }
+    if (expr.length > 500) {
+      res.status(400).json({ error: 'PromQL query is too long.' });
+      return;
+    }
+    try {
+      res.json(await queryPrometheusInstant(expr, state));
+    } catch (error) {
+      res.status(502).json({ error: error instanceof Error ? error.message : 'Prometheus query failed.' });
+    }
+  });
+
+  app.get('/api/pipelines/:id/logs', async (req, res) => {
+    const run = state.pipelines.find((p) => p.id === req.params.id);
+    if (!run) {
+      res.status(404).json({ error: 'Pipeline run not found.' });
+      return;
+    }
+    let liveFromJenkins = false;
+    let logs = run.stages.flatMap((stage) => stage.logs);
+    const jobName = process.env.JENKINS_DEFAULT_JOB || 'CloudOps-CI-CD';
+    if (!skipExternalSync && run.provider === 'jenkins' && typeof run.jenkinsBuildNumber === 'number') {
+      const details = await fetchJenkinsBuildDetails(jobName, run.jenkinsBuildNumber);
+      if (details && details.logs.length > 0) {
+        logs = details.logs;
+        liveFromJenkins = true;
+      }
+    }
+    res.json({
+      provider: run.provider,
+      jenkinsBuildNumber: run.jenkinsBuildNumber ?? null,
+      jenkinsUrl: run.jenkinsUrl ?? null,
+      liveFromJenkins,
+      logs,
+    });
+  });
+
+  app.post('/api/webhooks/jenkins', (req, res) => {
+    const jenkinsSecret = process.env.JENKINS_WEBHOOK_SECRET?.trim();
+    if (jenkinsSecret) {
+      const supplied = req.header('x-jenkins-secret') || req.header('authorization')?.replace(/^Bearer\s+/i, '') || '';
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(jenkinsSecret);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        res.status(401).json({ error: 'Invalid Jenkins webhook secret.' });
+        return;
+      }
+    }
+
+    const body = req.body ?? {};
+    const projectId = typeof body.projectId === 'string' ? body.projectId : '';
+    const project = state.projects.find((p) => p.id === projectId) ?? state.projects[0];
+    if (!project) {
+      res.status(404).json({ error: 'No matching CloudOps project found.' });
+      return;
+    }
+
+    const rawStatus = typeof body.status === 'string' ? body.status.toLowerCase() : 'succeeded';
+    const status: PipelineRun['status'] =
+      rawStatus === 'failed' || rawStatus === 'failure' || rawStatus === 'aborted'
+        ? 'failed'
+        : rawStatus === 'running' || rawStatus === 'in_progress'
+        ? 'running'
+        : 'succeeded';
+    const buildNumber = Number(body.buildNumber) || 1;
+    const commitSha =
+      typeof body.commitSha === 'string' && body.commitSha.trim()
+        ? body.commitSha.trim().slice(0, 12)
+        : randomSha();
+    const commitMessage =
+      typeof body.commitMessage === 'string' && body.commitMessage.trim()
+        ? body.commitMessage.trim().slice(0, 160)
+        : `ci: Jenkins build #${buildNumber}`;
+    const incomingLogs = Array.isArray(body.logs)
+      ? body.logs.map((line: unknown) => String(line)).slice(0, 100)
+      : [`[Jenkins] Build #${buildNumber} reported status: ${status}`];
+
+    const nextNum = (state.pipelines[0]?.runNumber ?? 148) + 1;
+    const runId = `run-${nextNum}`;
+    const imageTag = `v1.0.${buildNumber}-${commitSha}`;
+    const stages: PipelineStage[] = [
+      {
+        id: 'stg-1',
+        name: 'Jenkins Checkout & Install',
+        runner: 'jenkins-windows-agent',
+        status: 'passed',
+        durationSec: 12,
+        logs: [`[Jenkins] Job ${process.env.JENKINS_DEFAULT_JOB || 'CloudOps-CI-CD'} #${buildNumber}`],
+      },
+      {
+        id: 'stg-2',
+        name: 'TypeScript & Build',
+        runner: 'jenkins-windows-agent',
+        status: 'passed',
+        durationSec: 21,
+        logs: ['[Jenkins] npm run lint && npm run build passed'],
+      },
+      {
+        id: 'stg-3',
+        name: 'Automated Tests & Docker',
+        runner: 'jenkins-windows-agent',
+        status: status === 'failed' ? 'failed' : status === 'running' ? 'running' : 'passed',
+        durationSec: status === 'running' ? null : 24,
+        logs: incomingLogs,
+      },
+    ];
+
+    const run: PipelineRun = {
+      id: runId,
+      runNumber: nextNum,
+      projectId: project.id,
+      projectName: project.name,
+      githubRepo: project.githubRepo,
+      branch: project.branch,
+      commitSha,
+      commitMessage,
+      triggeredBy: typeof body.triggeredBy === 'string' ? body.triggeredBy : 'jenkins-ci',
+      triggerType: 'jenkins_webhook',
+      provider: 'jenkins',
+      jenkinsBuildNumber: buildNumber,
+      jenkinsUrl:
+        typeof body.jenkinsUrl === 'string'
+          ? body.jenkinsUrl
+          : process.env.JENKINS_URL
+          ? `${process.env.JENKINS_URL.replace(/\/+$/, '')}/job/${encodeURIComponent(process.env.JENKINS_DEFAULT_JOB || 'CloudOps-CI-CD')}/${buildNumber}/`
+          : undefined,
+      status,
+      dockerImageTag: imageTag,
+      imageSizeMb: 148,
+      cveCritical: 0,
+      cveHigh: 0,
+      startedAt: nowIso(),
+      finishedAt: status === 'running' ? null : nowIso(),
+      durationSec: status === 'running' ? null : 57,
+      stages,
+    };
+
+    state.pipelines.unshift(run);
+    if (status === 'succeeded') {
+      project.currentImageTag = imageTag;
+      project.lastCommitSha = commitSha;
+      project.lastCommitMessage = commitMessage;
+      project.lastDeployedAt = nowIso();
+      project.status = 'healthy';
+      promDeploymentsTotal.inc({ status: 'succeeded', project: project.slug });
+    } else if (status === 'failed') {
+      promDeploymentsTotal.inc({ status: 'failed', project: project.slug });
+      recordNotificationIfEnabled(
+        'deployment_failure',
+        `[CloudOps] Jenkins build #${buildNumber} failed on ${project.name}`
+      );
+    }
+
+    saveState(state);
+    broadcastState();
+    res.status(202).json({ pipeline: run });
+  });
+
+  app.post('/api/instances/:id/redeploy', (req, res) => {
+    const instance = state.instances.find((i) => i.id === req.params.id);
+    if (!instance) {
+      res.status(404).json({ error: 'EC2 instance not found.' });
+      return;
+    }
+
+    const targets = state.projects.filter((p) => p.targetInstanceId === instance.id);
+    const projectsToDeploy = targets.length > 0 ? targets : state.projects.slice(0, 1);
+    const createdPipelines: PipelineRun[] = [];
+
+    for (const project of projectsToDeploy) {
+      const sha = randomSha();
+      const nextNum = (state.pipelines[0]?.runNumber ?? 148) + 1;
+      const runId = `run-${nextNum}`;
+      const nextTag = `v1.0.${nextNum}-${sha}`;
+      const run: PipelineRun = {
+        id: runId,
+        runNumber: nextNum,
+        projectId: project.id,
+        projectName: project.name,
+        githubRepo: project.githubRepo,
+        branch: project.branch,
+        commitSha: sha,
+        commitMessage: `redeploy: refresh ${project.name} container on ${instance.name}`,
+        triggeredBy: 'rakshitha.gowda',
+        triggerType: 'manual_rerun',
+        provider: 'github-actions',
+        status: 'running',
+        dockerImageTag: nextTag,
+        imageSizeMb: 144,
+        cveCritical: 0,
+        cveHigh: 0,
+        startedAt: nowIso(),
+        finishedAt: null,
+        durationSec: null,
+        stages: buildPipelineStages(project, sha, nextTag),
+      };
+      state.pipelines.unshift(run);
+      executePipeline(runId, project.id, false, undefined, skipExternalSync);
+      createdPipelines.push(run);
+    }
+
+    saveState(state);
+    broadcastState();
+    res.status(202).json({ ok: true, instanceId: instance.id, pipelines: createdPipelines });
   });
 
   app.get('/api/state', (_req, res) => {
@@ -1649,6 +2168,7 @@ export function createCloudOpsApiApp(): express.Express {
       p95LatencyMs: 24,
       errorRatePercent: 0.02,
       startedAt: nowIso(),
+      source: 'managed',
     };
 
     state.projects.unshift(project);
@@ -1667,6 +2187,7 @@ export function createCloudOpsApiApp(): express.Express {
       commitMessage: project.lastCommitMessage,
       triggeredBy: 'rakshitha.gowda',
       triggerType: 'github_push',
+      provider: 'github-actions',
       status: 'running',
       dockerImageTag: initialTag,
       imageSizeMb: 138,
@@ -1681,7 +2202,7 @@ export function createCloudOpsApiApp(): express.Express {
     state.pipelines.unshift(run);
     saveState(state);
     broadcastState();
-    executePipeline(runId, project.id, false);
+    executePipeline(runId, project.id, false, undefined, skipExternalSync);
 
     res.status(201).json({ project, pipeline: run });
   });
@@ -1717,34 +2238,28 @@ export function createCloudOpsApiApp(): express.Express {
   app.post('/api/webhooks/github', async (req, res) => {
     const body = req.body ?? {};
     const signature = req.header('x-hub-signature-256');
-    if (signature) {
-      const secret = process.env.GITHUB_WEBHOOK_SECRET;
-      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
-      if (!secret || !rawBody) return res.status(401).json({ error: 'GitHub webhook secret or raw request body is unavailable.' });
-      const expected = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
-      const a = Buffer.from(signature);
-      const b = Buffer.from(expected);
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Invalid GitHub webhook signature.' });
-      if (req.header('x-github-event') !== 'push') return res.status(202).json({ ok: true, ignored: true, reason: 'Only push events trigger deployments.' });
-      const repoFullName = body.repository?.full_name;
-      const matchingProject = state.projects.find((item) => item.githubRepo.toLowerCase() === String(repoFullName || '').toLowerCase());
-      if (!matchingProject) return res.status(404).json({ error: 'No CloudOps project is configured for this GitHub repository.' });
-      const job = process.env.JENKINS_DEFAULT_JOB;
-      if (!job) return res.status(202).json({ ok: true, verified: true, message: 'Webhook verified. Configure JENKINS_DEFAULT_JOB to trigger Jenkins.' });
-      try {
-        const triggered = await triggerJenkinsJob(job, {
-          REPOSITORY: repoFullName,
-          BRANCH: String(body.ref || '').replace('refs/heads/', ''),
-          COMMIT_SHA: String(body.after || ''),
-          PROJECT_ID: matchingProject.id,
-        });
-        return res.status(202).json({ ok: true, triggered: 'jenkins', ...triggered });
-      } catch (error) {
-        return res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to trigger Jenkins.' });
+    const rawBodyBuffer = (req as express.Request & { rawBody?: Buffer }).rawBody;
+    const rawBodyText = rawBodyBuffer ? rawBodyBuffer.toString('utf-8') : JSON.stringify(body);
+    const hasSecret = Boolean(process.env.GITHUB_WEBHOOK_SECRET?.trim());
+
+    if (signature || (hasSecret && req.header('x-github-event'))) {
+      if (!verifyGitHubSignature(rawBodyText, signature)) {
+        return res.status(401).json({ error: 'Invalid GitHub webhook signature.' });
+      }
+      const eventType = req.header('x-github-event');
+      if (eventType && eventType !== 'push') {
+        return res.status(202).json({ ok: true, ignored: true, reason: 'Only push events trigger deployments.' });
       }
     }
+
+    const repoFullName = typeof body.repository?.full_name === 'string' ? body.repository.full_name : '';
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
-    const project = state.projects.find((p) => p.id === projectId);
+    const project =
+      state.projects.find((p) => p.id === projectId) ??
+      (repoFullName
+        ? state.projects.find((p) => p.githubRepo.toLowerCase() === repoFullName.toLowerCase())
+        : undefined);
+
     if (!project) {
       res.status(404).json({ error: 'Target project not found.' });
       return;
@@ -1753,23 +2268,56 @@ export function createCloudOpsApiApp(): express.Express {
     const commitMessage =
       typeof body.commitMessage === 'string' && body.commitMessage.trim()
         ? body.commitMessage.trim().slice(0, 140)
+        : typeof body.head_commit?.message === 'string' && body.head_commit.message.trim()
+        ? body.head_commit.message.trim().split('\n')[0].slice(0, 140)
         : 'feat: update service middleware and health telemetry';
     const author =
       typeof body.author === 'string' && body.author.trim()
         ? body.author.trim().slice(0, 40)
+        : typeof body.pusher?.name === 'string' && body.pusher.name.trim()
+        ? body.pusher.name.trim().slice(0, 40)
         : 'rakshitha.gowda';
     const branch =
       typeof body.branch === 'string' && body.branch.trim()
         ? body.branch.trim().slice(0, 40)
+        : typeof body.ref === 'string' && body.ref.startsWith('refs/heads/')
+        ? body.ref.replace('refs/heads/', '').slice(0, 40)
         : project.branch;
     const simulateFailure = Boolean(body.simulateFailure);
 
-    const sha = randomSha();
+    const sha =
+      typeof body.after === 'string' && body.after.trim()
+        ? body.after.trim().slice(0, 7)
+        : randomSha();
     const versionParts = project.currentImageTag.split('-')[0].replace(/^v/, '').split('.');
     const patch = (Number(versionParts[2]) || 0) + 1;
     const nextTag = `v${versionParts[0] || '1'}.${versionParts[1] || '0'}.${patch}-${sha}`;
     const nextNum = (state.pipelines[0]?.runNumber ?? 148) + 1;
     const runId = `run-${nextNum}`;
+
+    let jenkinsTriggered = false;
+    let jenkinsQueueUrl: string | null = null;
+    if (
+      !skipExternalSync &&
+      signature &&
+      process.env.JENKINS_DEFAULT_JOB?.trim() &&
+      process.env.JENKINS_URL?.trim() &&
+      process.env.JENKINS_USER?.trim() &&
+      process.env.JENKINS_API_TOKEN?.trim()
+    ) {
+      try {
+        const triggered = await triggerJenkinsJob(process.env.JENKINS_DEFAULT_JOB.trim(), {
+          REPOSITORY: project.githubRepo,
+          BRANCH: branch,
+          COMMIT_SHA: sha,
+          PROJECT_ID: project.id,
+        });
+        jenkinsTriggered = triggered.queued;
+        jenkinsQueueUrl = triggered.queueUrl;
+      } catch {
+        // Jenkins unreachable from cloud webhook host; pipeline continues with local runner trace
+      }
+    }
 
     const run: PipelineRun = {
       id: runId,
@@ -1782,6 +2330,7 @@ export function createCloudOpsApiApp(): express.Express {
       commitMessage,
       triggeredBy: author,
       triggerType: 'github_push',
+      provider: jenkinsTriggered ? 'jenkins' : 'github-actions',
       status: 'running',
       dockerImageTag: nextTag,
       imageSizeMb: 120 + Math.floor(Math.random() * 75),
@@ -1796,9 +2345,12 @@ export function createCloudOpsApiApp(): express.Express {
     state.pipelines.unshift(run);
     saveState(state);
     broadcastState();
-    executePipeline(runId, project.id, simulateFailure);
+    executePipeline(runId, project.id, simulateFailure, undefined, skipExternalSync);
 
-    res.status(202).json({ pipeline: run });
+    res.status(202).json({
+      pipeline: run,
+      ...(jenkinsTriggered ? { triggered: 'jenkins', queueUrl: jenkinsQueueUrl } : {}),
+    });
   });
 
   app.post('/api/pipelines/:id/retry', (req, res) => {
@@ -1829,6 +2381,7 @@ export function createCloudOpsApiApp(): express.Express {
       commitMessage: prev.commitMessage,
       triggeredBy: 'rakshitha.gowda',
       triggerType: 'manual_rerun',
+      provider: prev.provider ?? 'github-actions',
       status: 'running',
       dockerImageTag: nextTag,
       imageSizeMb: 146,
@@ -1843,7 +2396,7 @@ export function createCloudOpsApiApp(): express.Express {
     state.pipelines.unshift(run);
     saveState(state);
     broadcastState();
-    executePipeline(runId, project.id, false);
+    executePipeline(runId, project.id, false, undefined, skipExternalSync);
 
     res.status(202).json({ pipeline: run });
   });
@@ -1875,6 +2428,7 @@ export function createCloudOpsApiApp(): express.Express {
       commitMessage: `rollback: restore ${target.versionTag}`,
       triggeredBy: 'rakshitha.gowda',
       triggerType: 'rollback',
+      provider: 'github-actions',
       status: 'running',
       dockerImageTag: target.versionTag,
       imageSizeMb: 142,
@@ -1889,7 +2443,7 @@ export function createCloudOpsApiApp(): express.Express {
     state.pipelines.unshift(run);
     saveState(state);
     broadcastState();
-    executePipeline(runId, project.id, false, target.versionTag);
+    executePipeline(runId, project.id, false, target.versionTag, skipExternalSync);
 
     res.status(202).json({ pipeline: run });
   });
@@ -1902,7 +2456,7 @@ export function createCloudOpsApiApp(): express.Express {
     }
     const action = req.body?.action;
     const project = state.projects.find((p) => p.id === container.projectId);
-    if (process.env.DOCKER_HOST && ['start', 'stop', 'restart'].includes(action)) {
+    if (!skipExternalSync && process.env.DOCKER_HOST && ['start', 'stop', 'restart'].includes(action)) {
       try {
         await controlDockerContainer(container.containerIdShort, action as 'start' | 'stop' | 'restart');
       } catch (error) {
@@ -1925,7 +2479,7 @@ export function createCloudOpsApiApp(): express.Express {
       if (project) project.status = 'healthy';
     } else if (action === 'restart') {
       if (!process.env.DOCKER_HOST) container.containerIdShort = crypto.randomBytes(6).toString('hex');
-      if (IS_VERCEL) {
+      if (IS_VERCEL || skipExternalSync) {
         container.status = 'running';
         container.startedAt = nowIso();
         container.errorRatePercent = 0.04;

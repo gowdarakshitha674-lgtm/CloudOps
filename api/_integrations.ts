@@ -3,14 +3,15 @@ import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import { DescribeInstancesCommand, EC2Client } from '@aws-sdk/client-ec2';
-import { Counter, Gauge, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 import type {
   CloudOpsState,
   DockerContainer,
   Ec2Instance,
+  IntegrationDetail,
   IntegrationSummary,
 } from '../src/shared/types.ts';
-import { getMongoStatus } from './_db.ts';
+import { getMongoStatus, pingMongo } from './_db.ts';
 
 // --- 1. Prometheus prom-client Registry ---
 export const promRegistry = new Registry();
@@ -27,6 +28,33 @@ export const promHttpRequestsTotal = new Counter({
   name: 'cloudops_http_requests_total',
   help: 'Total HTTP requests handled by CloudOps API',
   labelNames: ['method', 'route', 'status'],
+  registers: [promRegistry],
+});
+
+export const promHttpErrorsTotal = new Counter({
+  name: 'cloudops_http_errors_total',
+  help: 'Total HTTP 4xx/5xx error responses returned by CloudOps API',
+  labelNames: ['method', 'route', 'status'],
+  registers: [promRegistry],
+});
+
+export const promHttpRequestDurationSeconds = new Histogram({
+  name: 'cloudops_http_request_duration_seconds',
+  help: 'Duration of HTTP requests handled by CloudOps API in seconds',
+  labelNames: ['method', 'route', 'status'],
+  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+  registers: [promRegistry],
+});
+
+export const promActiveRequests = new Gauge({
+  name: 'cloudops_active_requests',
+  help: 'Number of in-flight HTTP requests currently handled by CloudOps API',
+  registers: [promRegistry],
+});
+
+export const promProcessUptimeSeconds = new Gauge({
+  name: 'cloudops_process_uptime_seconds',
+  help: 'CloudOps Node.js process uptime in seconds',
   registers: [promRegistry],
 });
 
@@ -528,96 +556,393 @@ export async function queryPrometheusInstant(
   };
 }
 
+function sanitizeEndpoint(rawUrl: string | undefined, fallback: string): string {
+  const value = rawUrl?.trim();
+  if (!value) return fallback;
+  try {
+    const parsed = new URL(value);
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return fallback;
+  }
+}
+
+function isPlaceholder(value: string | undefined): boolean {
+  const v = value?.trim() || '';
+  return (
+    !v ||
+    v.includes('YOUR_') ||
+    v.includes('placeholder') ||
+    v.includes('example.com') ||
+    v.includes('your-')
+  );
+}
+
 // --- 8. Integration Connectivity Aggregator ---
 export async function checkAllIntegrations(): Promise<IntegrationSummary> {
-  const mongo = getMongoStatus();
-  const githubConfigured = Boolean(process.env.GITHUB_TOKEN?.trim());
-  const webhookSecretSet = Boolean(process.env.GITHUB_WEBHOOK_SECRET?.trim());
-  const jenkinsConfigured = isJenkinsConfigured();
-  const dockerContainers = await listRealDockerContainers();
-  const awsConfigured = isAwsConfigured();
-  const awsInstances = awsConfigured ? await fetchAwsEc2Instances() : null;
+  const currentMongo = getMongoStatus();
+  const mongo = currentMongo.configured && !currentMongo.connected ? await pingMongo() : currentMongo;
+  const githubToken = process.env.GITHUB_TOKEN?.trim() || '';
+  const githubConfigured = !isPlaceholder(githubToken);
+  const webhookSecretSet = !isPlaceholder(process.env.GITHUB_WEBHOOK_SECRET);
 
-  const promUrl = process.env.PROMETHEUS_URL?.trim() || 'http://localhost:9090';
-  let promConnected = false;
-  try {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 1200);
-    const res = await fetch(`${promUrl.replace(/\/+$/, '')}/-/healthy`, { signal: controller.signal });
-    clearTimeout(t);
-    promConnected = res.ok;
-  } catch {
-    promConnected = false;
+  let githubDetail: IntegrationDetail;
+  if (!githubConfigured && !webhookSecretSet) {
+    githubDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'public-api',
+      endpoint: 'https://api.github.com',
+      detail: 'Set GITHUB_TOKEN and GITHUB_WEBHOOK_SECRET to enable authenticated GitHub integration',
+    };
+  } else if (!githubConfigured && webhookSecretSet) {
+    githubDetail = {
+      configured: true,
+      connected: false,
+      status: 'configured',
+      mode: 'webhook-hmac',
+      endpoint: 'https://api.github.com',
+      detail: 'GITHUB_WEBHOOK_SECRET configured; set GITHUB_TOKEN to verify private repositories',
+    };
+  } else {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1500);
+      const res = await fetch('https://api.github.com/rate_limit', {
+        headers: {
+          Authorization: `Bearer ${githubToken}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'CloudOps-Platform',
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(t);
+      if (res.ok) {
+        githubDetail = {
+          configured: true,
+          connected: true,
+          status: 'connected',
+          mode: webhookSecretSet ? 'github-api+webhooks' : 'github-api',
+          endpoint: 'https://api.github.com',
+          detail: webhookSecretSet
+            ? 'GitHub API token verified and HMAC-SHA256 webhook verification enabled'
+            : 'GitHub API token verified; set GITHUB_WEBHOOK_SECRET for signed push hooks',
+        };
+      } else {
+        githubDetail = {
+          configured: true,
+          connected: false,
+          status: 'error',
+          mode: 'github-api',
+          endpoint: 'https://api.github.com',
+          detail: `GitHub API returned HTTP ${res.status}`,
+          error: `HTTP ${res.status}`,
+        };
+      }
+    } catch (err) {
+      githubDetail = {
+        configured: true,
+        connected: false,
+        status: 'disconnected',
+        mode: 'github-api',
+        endpoint: 'https://api.github.com',
+        detail: 'Unable to reach GitHub API',
+        error: err instanceof Error ? err.message : 'Network error',
+      };
+    }
   }
 
-  const grafanaUrl = process.env.GRAFANA_URL?.trim() || 'http://localhost:3001';
-  let grafanaConnected = false;
-  try {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 1200);
-    const res = await fetch(`${grafanaUrl.replace(/\/+$/, '')}/api/health`, { signal: controller.signal });
-    clearTimeout(t);
-    grafanaConnected = res.ok;
-  } catch {
-    grafanaConnected = false;
+  const jenkinsConfigured = isJenkinsConfigured() && !isPlaceholder(process.env.JENKINS_URL);
+  const jenkinsEndpoint = sanitizeEndpoint(process.env.JENKINS_URL, 'Not configured (JENKINS_URL unset)');
+  let jenkinsDetail: IntegrationDetail;
+  if (!jenkinsConfigured) {
+    jenkinsDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'not-configured',
+      endpoint: jenkinsEndpoint,
+      detail: 'Set JENKINS_URL, JENKINS_USER, and JENKINS_API_TOKEN to connect Jenkins',
+    };
+  } else {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1500);
+      const baseUrl = process.env.JENKINS_URL!.trim().replace(/\/+$/, '');
+      const res = await fetch(`${baseUrl}/api/json?tree=mode,nodeDescription`, {
+        headers: { Authorization: getJenkinsAuthHeader() },
+        signal: controller.signal,
+      });
+      clearTimeout(t);
+      if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        const hasJenkinsHeader = res.headers.has('x-jenkins');
+        let isValidJenkinsPayload = false;
+        if (contentType.includes('application/json')) {
+          try {
+            const payload = (await res.json()) as Record<string, unknown>;
+            isValidJenkinsPayload =
+              typeof payload === 'object' &&
+              payload !== null &&
+              (hasJenkinsHeader ||
+                'mode' in payload ||
+                'nodeDescription' in payload ||
+                'jobs' in payload ||
+                '_class' in payload);
+          } catch {
+            isValidJenkinsPayload = false;
+          }
+        }
+
+        if (isValidJenkinsPayload) {
+          jenkinsDetail = {
+            configured: true,
+            connected: true,
+            status: 'connected',
+            mode: 'jenkins-rest-api',
+            endpoint: jenkinsEndpoint,
+            detail: `Connected to Jenkins job: ${process.env.JENKINS_DEFAULT_JOB || 'CloudOps-CI-CD'}`,
+          };
+        } else {
+          jenkinsDetail = {
+            configured: true,
+            connected: false,
+            status: 'disconnected',
+            mode: 'jenkins-rest-api',
+            endpoint: jenkinsEndpoint,
+            detail: 'Endpoint returned non-Jenkins content (Jenkins at localhost:8080 is not reachable from this runtime)',
+            error: 'Expected Jenkins JSON API response',
+          };
+        }
+      } else {
+        jenkinsDetail = {
+          configured: true,
+          connected: false,
+          status: 'error',
+          mode: 'jenkins-rest-api',
+          endpoint: jenkinsEndpoint,
+          detail: `Jenkins returned HTTP ${res.status}`,
+          error: `HTTP ${res.status}`,
+        };
+      }
+    } catch (err) {
+      jenkinsDetail = {
+        configured: true,
+        connected: false,
+        status: 'disconnected',
+        mode: 'jenkins-rest-api',
+        endpoint: jenkinsEndpoint,
+        detail: 'Jenkins endpoint unreachable from backend runtime',
+        error: err instanceof Error ? err.message : 'Connection failed',
+      };
+    }
+  }
+
+  const dockerHostRaw = process.env.DOCKER_HOST?.trim() || '';
+  const dockerHostConfigured = !isPlaceholder(dockerHostRaw);
+  const dockerIsNamedPipe = dockerHostRaw.startsWith('npipe://');
+  const dockerSocketConfigured = Boolean(process.env.DOCKER_SOCKET_PATH?.trim());
+  const dockerContainers = dockerIsNamedPipe ? null : await listRealDockerContainers();
+  const dockerEndpoint = dockerHostConfigured
+    ? dockerIsNamedPipe
+      ? 'npipe:// (Windows pipe)'
+      : sanitizeEndpoint(dockerHostRaw, 'Not configured')
+    : process.env.DOCKER_SOCKET_PATH?.trim() || '/var/run/docker.sock';
+  let dockerDetail: IntegrationDetail;
+  if (dockerContainers) {
+    dockerDetail = {
+      configured: true,
+      connected: true,
+      status: 'connected',
+      mode: dockerHostConfigured ? 'docker-http-api' : 'docker-engine-socket',
+      endpoint: dockerEndpoint,
+      detail: `Connected (${dockerContainers.length} containers discovered)`,
+    };
+  } else if (dockerHostConfigured || dockerSocketConfigured) {
+    dockerDetail = {
+      configured: true,
+      connected: false,
+      status: 'disconnected',
+      mode: dockerHostConfigured ? 'docker-http-api' : 'docker-engine-socket',
+      endpoint: dockerEndpoint,
+      detail: dockerIsNamedPipe
+        ? 'Windows named pipe (npipe://) is only reachable locally on Windows; use an HTTPS DOCKER_HOST proxy for remote access'
+        : 'Docker endpoint configured but daemon is unreachable',
+    };
+  } else {
+    dockerDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'not-configured',
+      endpoint: dockerEndpoint,
+      detail: 'Docker daemon socket unavailable and DOCKER_HOST is not set',
+    };
+  }
+
+  const awsConfigured =
+    isAwsConfigured() &&
+    !isPlaceholder(process.env.AWS_ACCESS_KEY_ID) &&
+    !isPlaceholder(process.env.AWS_SECRET_ACCESS_KEY);
+  let awsInstances: Ec2Instance[] | null = null;
+  let awsError: string | undefined;
+  if (awsConfigured) {
+    try {
+      const region = process.env.AWS_REGION?.trim() || 'us-east-1';
+      const ec2 = new EC2Client({ region });
+      await ec2.send(new DescribeInstancesCommand({ MaxResults: 5 }));
+      awsInstances = await fetchAwsEc2Instances();
+    } catch (err) {
+      awsError = err instanceof Error ? err.message : 'AWS EC2 API error';
+    }
+  }
+  const awsEndpoint = `ec2.${process.env.AWS_REGION?.trim() || 'us-east-1'}.amazonaws.com`;
+  let awsDetail: IntegrationDetail;
+  if (!awsConfigured) {
+    awsDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'not-configured',
+      endpoint: awsEndpoint,
+      detail: 'Set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY & AWS_REGION to query live EC2',
+    };
+  } else if (awsError) {
+    awsDetail = {
+      configured: true,
+      connected: false,
+      status: 'error',
+      mode: 'aws-ec2-sdk',
+      endpoint: awsEndpoint,
+      detail: `AWS EC2 check failed: ${awsError}`,
+      error: awsError,
+    };
+  } else {
+    awsDetail = {
+      configured: true,
+      connected: true,
+      status: 'connected',
+      mode: 'aws-ec2-sdk',
+      endpoint: awsEndpoint,
+      detail: `Connected (${awsInstances?.length ?? 0} EC2 instances discovered)`,
+    };
+  }
+
+  const promConfigured = !isPlaceholder(process.env.PROMETHEUS_URL);
+  const promUrl = promConfigured
+    ? process.env.PROMETHEUS_URL!.trim().replace(/\/+$/, '')
+    : 'Not configured (PROMETHEUS_URL unset)';
+  let promDetail: IntegrationDetail;
+  if (!promConfigured) {
+    promDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'prom-client-exporter',
+      endpoint: '/metrics',
+      detail: 'Backend /metrics exporter active; set PROMETHEUS_URL to link external Prometheus server',
+    };
+  } else {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1200);
+      const res = await fetch(`${promUrl}/-/healthy`, { signal: controller.signal });
+      clearTimeout(t);
+      promDetail = res.ok
+        ? {
+            configured: true,
+            connected: true,
+            status: 'connected',
+            mode: 'prometheus-http-api',
+            endpoint: sanitizeEndpoint(promUrl, promUrl),
+            detail: 'Live Prometheus server healthy (/metrics scraped)',
+          }
+        : {
+            configured: true,
+            connected: false,
+            status: 'error',
+            mode: 'prometheus-http-api',
+            endpoint: sanitizeEndpoint(promUrl, promUrl),
+            detail: `Prometheus returned HTTP ${res.status}`,
+            error: `HTTP ${res.status}`,
+          };
+    } catch (err) {
+      promDetail = {
+        configured: true,
+        connected: false,
+        status: 'disconnected',
+        mode: 'prometheus-http-api',
+        endpoint: sanitizeEndpoint(promUrl, promUrl),
+        detail: 'Prometheus server unreachable; local /metrics exporter remains active',
+        error: err instanceof Error ? err.message : 'Unreachable',
+      };
+    }
+  }
+
+  const grafanaConfigured = !isPlaceholder(process.env.GRAFANA_URL);
+  const grafanaUrl = grafanaConfigured
+    ? process.env.GRAFANA_URL!.trim().replace(/\/+$/, '')
+    : 'Not configured (GRAFANA_URL unset)';
+  let grafanaDetail: IntegrationDetail;
+  if (!grafanaConfigured) {
+    grafanaDetail = {
+      configured: false,
+      connected: false,
+      status: 'not_configured',
+      mode: 'not-configured',
+      endpoint: grafanaUrl,
+      detail: 'Set GRAFANA_URL or start docker compose up to connect Grafana',
+    };
+  } else {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1200);
+      const headers: Record<string, string> = {};
+      if (process.env.GRAFANA_API_KEY?.trim() && !isPlaceholder(process.env.GRAFANA_API_KEY)) {
+        headers.Authorization = `Bearer ${process.env.GRAFANA_API_KEY.trim()}`;
+      }
+      const res = await fetch(`${grafanaUrl}/api/health`, { headers, signal: controller.signal });
+      clearTimeout(t);
+      grafanaDetail = res.ok
+        ? {
+            configured: true,
+            connected: true,
+            status: 'connected',
+            mode: 'grafana-server',
+            endpoint: sanitizeEndpoint(grafanaUrl, grafanaUrl),
+            detail: 'Grafana instance healthy',
+          }
+        : {
+            configured: true,
+            connected: false,
+            status: 'error',
+            mode: 'grafana-server',
+            endpoint: sanitizeEndpoint(grafanaUrl, grafanaUrl),
+            detail: `Grafana returned HTTP ${res.status}`,
+            error: `HTTP ${res.status}`,
+          };
+    } catch (err) {
+      grafanaDetail = {
+        configured: true,
+        connected: false,
+        status: 'disconnected',
+        mode: 'grafana-server',
+        endpoint: sanitizeEndpoint(grafanaUrl, grafanaUrl),
+        detail: 'Grafana server unreachable; start docker compose up for Grafana UI',
+        error: err instanceof Error ? err.message : 'Unreachable',
+      };
+    }
   }
 
   return {
     mongodb: mongo,
-    github: {
-      configured: githubConfigured || webhookSecretSet,
-      connected: true,
-      mode: githubConfigured ? 'github-api+webhooks' : 'public-api+webhooks',
-      endpoint: 'https://api.github.com',
-      detail: webhookSecretSet
-        ? 'HMAC-SHA256 webhook verification enabled'
-        : 'Public GitHub API active; set GITHUB_WEBHOOK_SECRET for signed hooks',
-    },
-    jenkins: {
-      configured: jenkinsConfigured,
-      connected: jenkinsConfigured,
-      mode: jenkinsConfigured ? 'jenkins-rest-api' : 'local-ci-runner',
-      endpoint: process.env.JENKINS_URL?.trim() || 'Not configured (JENKINS_URL unset)',
-      detail: jenkinsConfigured
-        ? `Job: ${process.env.JENKINS_DEFAULT_JOB || 'cloudops-pipeline'}`
-        : 'Using built-in pipeline executor; set JENKINS_URL & JENKINS_API_TOKEN to link Jenkins',
-    },
-    docker: {
-      configured: Boolean(dockerContainers),
-      connected: Boolean(dockerContainers),
-      mode: dockerContainers ? 'docker-engine-socket' : 'managed-containers',
-      endpoint: process.env.DOCKER_HOST?.trim() || process.env.DOCKER_SOCKET_PATH?.trim() || '/var/run/docker.sock',
-      detail: dockerContainers
-        ? `Connected (${dockerContainers.length} containers discovered)`
-        : 'Docker daemon socket unavailable in preview; running managed container engine',
-    },
-    awsEc2: {
-      configured: awsConfigured,
-      connected: Boolean(awsInstances),
-      mode: awsInstances ? 'aws-ec2-sdk' : 'managed-ec2-fleet',
-      endpoint: `ec2.${process.env.AWS_REGION?.trim() || 'us-east-1'}.amazonaws.com`,
-      detail: awsInstances
-        ? `Connected (${awsInstances.length} EC2 instances discovered)`
-        : 'Set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY & AWS_REGION to query live EC2',
-    },
-    prometheus: {
-      configured: Boolean(process.env.PROMETHEUS_URL?.trim()),
-      connected: promConnected,
-      mode: promConnected ? 'prometheus-http-api' : 'prom-client-os-metrics',
-      endpoint: promUrl,
-      detail: promConnected
-        ? 'Live Prometheus scraping active (/metrics exposed)'
-        : 'Exposing live /metrics via prom-client & host OS sensors',
-    },
-    grafana: {
-      configured: Boolean(process.env.GRAFANA_URL?.trim()),
-      connected: grafanaConnected,
-      mode: grafanaConnected ? 'grafana-server' : 'built-in-charts',
-      endpoint: grafanaUrl,
-      detail: grafanaConnected
-        ? 'Grafana instance healthy'
-        : 'Built-in Grafana-style telemetry active; run docker compose up for Grafana UI',
-    },
+    github: githubDetail,
+    jenkins: jenkinsDetail,
+    docker: dockerDetail,
+    awsEc2: awsDetail,
+    prometheus: promDetail,
+    grafana: grafanaDetail,
     checkedAt: new Date().toISOString(),
   };
 }

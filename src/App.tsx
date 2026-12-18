@@ -295,8 +295,13 @@ export default function App() {
   };
 
   const handleSyncIntegrations = async () => {
-    await apiJson('/api/integrations/sync', { method: 'POST' });
-    await refreshState();
+    setErrorBanner(null);
+    try {
+      await apiJson('/api/health/sync', { method: 'POST' });
+      await refreshState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Unable to probe integrations.');
+    }
   };
 
   const handleRunPromqlQuery = async (expr: string) => {

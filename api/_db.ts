@@ -1,5 +1,5 @@
 import { MongoClient, type Db } from 'mongodb';
-import type { CloudOpsState } from '../src/shared/types.ts';
+import type { CloudOpsState, IntegrationDetail, IntegrationStatus } from '../src/shared/types.ts';
 
 let client: MongoClient | null = null;
 let db: Db | null = null;
@@ -7,19 +7,60 @@ let mongoConnected = false;
 let mongoLastError: string | null = null;
 
 export function isMongoConfigured(): boolean {
-  return Boolean(process.env.MONGODB_URI && process.env.MONGODB_URI.trim().length > 0);
+  const uri = process.env.MONGODB_URI?.trim() || '';
+  return uri.length > 0 && !uri.includes('<username>') && !uri.includes('<password>');
 }
 
-export function getMongoStatus() {
+export function getMongoStatus(): IntegrationDetail {
+  const configured = isMongoConfigured();
+  const status: IntegrationStatus = !configured
+    ? 'not_configured'
+    : mongoConnected
+    ? 'connected'
+    : mongoLastError
+    ? 'error'
+    : 'configured';
+
   return {
-    configured: isMongoConfigured(),
+    configured,
     connected: mongoConnected,
-    mode: mongoConnected ? 'mongodb-atlas' : 'memory-fallback',
-    endpoint: isMongoConfigured() ? 'mongodb+srv://*** (configured)' : 'Not configured (MONGODB_URI unset)',
+    status,
+    mode: mongoConnected ? 'mongodb-atlas' : configured ? 'mongodb-configured' : 'local-json-fallback',
+    endpoint: configured ? 'mongodb+srv://*** (configured)' : 'Not configured (MONGODB_URI unset)',
     detail: mongoConnected
       ? `Connected to database "${process.env.MONGODB_DB_NAME || 'cloudops'}"`
-      : mongoLastError || 'Using in-memory fallback until MONGODB_URI is set',
+      : mongoLastError
+      ? `MongoDB unavailable (${mongoLastError}); using fallback store`
+      : configured
+      ? 'MONGODB_URI configured; awaiting connection check'
+      : 'Using local JSON fallback until MONGODB_URI is set',
+    ...(mongoLastError ? { error: mongoLastError } : {}),
   };
+}
+
+export function markMongoConnectionState(connected: boolean, errorMessage?: string | null): void {
+  mongoConnected = connected;
+  mongoLastError = connected ? null : (errorMessage ?? mongoLastError);
+}
+
+export async function pingMongo(): Promise<IntegrationDetail> {
+  if (!isMongoConfigured()) {
+    mongoConnected = false;
+    mongoLastError = null;
+    return getMongoStatus();
+  }
+  await connectMongo();
+  if (db && mongoConnected) {
+    try {
+      await db.command({ ping: 1 });
+      mongoConnected = true;
+      mongoLastError = null;
+    } catch (err) {
+      mongoConnected = false;
+      mongoLastError = err instanceof Error ? err.message : 'MongoDB ping failed';
+    }
+  }
+  return getMongoStatus();
 }
 
 export async function connectMongo(): Promise<Db | null> {

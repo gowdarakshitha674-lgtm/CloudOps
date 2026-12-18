@@ -1,30 +1,33 @@
-# CloudOps
+# CloudOps — Automated Cloud Deployment & Application Monitoring Platform
 
-CloudOps is the existing React + TypeScript dashboard with an Express API. This repository now includes integration-ready backend endpoints and self-hosted infrastructure examples while preserving the existing UI.
+CloudOps is a React + TypeScript + Express DevOps control plane with CI/CD pipeline orchestration (`Jenkinsfile`), Docker containerization, AWS EC2 deployment automation, MongoDB Atlas persistence, and Prometheus + Grafana observability.
 
-## Quick start
+## Quick Start
 
 ```bash
 npm install
 cp .env.example .env
-# Fill in the service credentials you actually use
+# Populate only the credentials for services you run
+npm run lint
+npm test
 npm run dev
 ```
 
 Open `http://localhost:3000`.
 
+## Full Self-Hosted Monitoring & App Stack
+
+```bash
+docker compose up -d --build
+```
+
+- **CloudOps UI & API**: `http://localhost:3000` (`/api/health`, `/metrics`)
+- **Prometheus**: `http://localhost:9090`
+- **Node Exporter**: `http://localhost:9100`
+- **Grafana**: `http://localhost:3001` (auto-provisioned Prometheus datasource, overview dashboard, and alert rules)
+
 ## Documentation
 
-See [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) for MongoDB Atlas persistence, GitHub webhook setup, Jenkins job configuration, Docker Engine access, AWS EC2/SSM deployment, Prometheus/Grafana, environment variables, and verification commands.
-
-## Important distinction
-
-The dashboard includes preloaded demo records and a **Simulate Git Push** workflow. These remain useful for demonstrating the UI. Real external integrations are performed only by the corresponding `/api/integrations/*` endpoints and the signed GitHub webhook handler. Environment variables being present does not prove that a remote service is reachable. See the integration guide for endpoints and prerequisites.
-
-## Vercel
-
-The Express API is exposed through `api/index.ts`. Configure secrets in Vercel Project Settings → Environment Variables and redeploy. MongoDB Atlas is used as the persistent state store when `MONGODB_URI` is configured. Vercel functions cannot access your laptop's Docker socket; use a secure remote Docker service or self-host the backend on a machine that can access Docker.
-
-## GitHub Webhook Integration
-
-CloudOps is connected to GitHub through a webhook to receive repository push events.
+- [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md) — Step-by-step setup for local dev, Docker Compose, GitHub webhook + local Windows Jenkins (`http://localhost:8080`, job `CloudOps-CI-CD`), AWS EC2 security groups/IAM, and Prometheus/Grafana.
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) — Connector security (`CLOUDOPS_API_TOKEN`, HMAC webhook verification), real vs. fallback behavior, and verification commands.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture and module responsibilities.

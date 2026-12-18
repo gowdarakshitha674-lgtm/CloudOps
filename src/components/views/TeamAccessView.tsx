@@ -474,32 +474,46 @@ export function TeamAccessView({
             { label: 'AWS EC2 Compute', item: integrations.awsEc2 },
             { label: 'Prometheus Metrics', item: integrations.prometheus },
             { label: 'Grafana Dashboards', item: integrations.grafana },
-          ].map(({ label, item }) => (
-            <div
-              key={label}
-              className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    {label}
-                  </span>
-                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                    {item.mode}
-                  </span>
+          ].map(({ label, item }) => {
+            const resolvedStatus =
+              item.status ??
+              (item.connected ? 'connected' : item.configured ? 'configured' : 'not_configured');
+            const badgeProps: { status: string; label: string } =
+              resolvedStatus === 'connected'
+                ? { status: 'active', label: 'Connected' }
+                : resolvedStatus === 'configured'
+                  ? { status: 'warning', label: 'Configured' }
+                  : resolvedStatus === 'disconnected'
+                    ? { status: 'warning', label: 'Disconnected' }
+                    : resolvedStatus === 'error'
+                      ? { status: 'failed', label: 'Error' }
+                      : { status: 'stopped', label: 'Not configured' };
+
+            return (
+              <div
+                key={label}
+                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                      {label}
+                    </span>
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      {item.mode}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    {item.endpoint} · {item.detail}
+                    {item.error ? ` (${item.error})` : ''}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                  {item.endpoint} · {item.detail}
+                <div className="shrink-0">
+                  <StatusText status={badgeProps.status} label={badgeProps.label} />
                 </div>
               </div>
-              <div className="shrink-0">
-                <StatusText
-                  status={item.connected ? 'active' : item.configured ? 'warning' : 'stopped'}
-                  label={item.connected ? 'Connected' : item.configured ? 'Configured' : 'Fallback Mode'}
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

@@ -133,10 +133,27 @@ export async function deployImageToEc2(input: { instanceId?: string; image: stri
   for (const port of [input.hostPort, input.containerPort]) if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Ports must be integers between 1 and 65535.');
   const client = new SSMClient({ region, credentials: { accessKeyId, secretAccessKey } });
   const command = [
-    'set -eu',
+    'set -euo pipefail',
+    `PREV_IMAGE="$(docker inspect --format='{{.Config.Image}}' '${input.containerName}' 2>/dev/null || true)"`,
     `docker pull '${input.image}'`,
     `docker rm -f '${input.containerName}' >/dev/null 2>&1 || true`,
     `docker run -d --restart unless-stopped --name '${input.containerName}' -p '${input.hostPort}:${input.containerPort}' '${input.image}'`,
+    'HEALTH_OK=0',
+    'for i in 1 2 3 4 5 6; do',
+    `  if curl -fsS --max-time 3 "http://127.0.0.1:${input.hostPort}/api/health" >/dev/null 2>&1 || curl -fsS --max-time 3 "http://127.0.0.1:${input.hostPort}/" >/dev/null 2>&1; then`,
+    '    HEALTH_OK=1',
+    '    break',
+    '  fi',
+    '  sleep 3',
+    'done',
+    'if [ "$HEALTH_OK" -ne 1 ]; then',
+    `  docker rm -f '${input.containerName}' >/dev/null 2>&1 || true`,
+    '  if [ -n "$PREV_IMAGE" ]; then',
+    `    docker run -d --restart unless-stopped --name '${input.containerName}' -p '${input.hostPort}:${input.containerPort}' "$PREV_IMAGE"`,
+    '  fi',
+    '  echo "Post-deploy health check failed; rolled back container" >&2',
+    '  exit 1',
+    'fi',
   ].join('\n');
   const result = await client.send(new SendCommandCommand({
     InstanceIds: [instanceId],

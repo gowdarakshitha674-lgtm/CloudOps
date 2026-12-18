@@ -18,11 +18,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 8080,
       "hostPort": 443,
-      "currentImageTag": "v1.0.158-e4d0b3b",
-      "lastCommitSha": "e4d0b3b",
-      "lastCommitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "currentImageTag": "v2.14.3-a9c41e2",
+      "lastCommitSha": "a9c41e2",
+      "lastCommitMessage": "feat: tighten rate limiter sliding window cache",
       "lastCommitAuthor": "rakshitha.gowda",
-      "lastDeployedAt": "2026-12-01T15:46:21.561Z",
+      "lastDeployedAt": "2026-11-30T13:04:55.336Z",
       "status": "healthy",
       "liveUrl": "https://gateway.cloudops.internal"
     },
@@ -70,11 +70,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 80,
       "hostPort": 8081,
-      "currentImageTag": "v1.0.159-1a3257a",
-      "lastCommitSha": "1a3257a",
-      "lastCommitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "lastCommitAuthor": "rakshitha.gowda",
-      "lastDeployedAt": "2026-12-01T15:46:21.563Z",
+      "currentImageTag": "v4.2.1-e31d98a",
+      "lastCommitSha": "e31d98a",
+      "lastCommitMessage": "perf: preload telemetry dashboard chunks",
+      "lastCommitAuthor": "daniel.park",
+      "lastDeployedAt": "2026-11-30T07:46:55.337Z",
       "status": "healthy",
       "liveUrl": "https://portal.cloudops.internal"
     },
@@ -106,895 +106,6 @@
     }
   ],
   "pipelines": [
-    {
-      "id": "run-159",
-      "runNumber": 159,
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "githubRepo": "cloudops-org/customer-portal",
-      "branch": "main",
-      "commitSha": "1a3257a",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.159-1a3257a",
-      "imageSizeMb": 144,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:21.563Z",
-      "finishedAt": "2026-12-01T15:46:21.563Z",
-      "durationSec": 71,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 16,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/customer-portal@main",
-            "[git] Checking out SHA 1a3257a",
-            "[git] Verified commit 1a3257a on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled React 19 · NGINX Alpine artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 8,
-          "logs": [
-            "[test] Executing: npm run test:e2e:smoke",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.159-1a3257a",
-            "[docker] Built ghcr.io/cloudops-org/customer-portal:v1.0.159-1a3257a (144 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 16,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :8081",
-            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET / -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-158",
-      "runNumber": 158,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "e4d0b3b",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.158-e4d0b3b",
-      "imageSizeMb": 144,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:21.561Z",
-      "finishedAt": "2026-12-01T15:46:21.561Z",
-      "durationSec": 107,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 20,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA e4d0b3b",
-            "[git] Verified commit e4d0b3b on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 20,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.158-e4d0b3b",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.158-e4d0b3b (144 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-157",
-      "runNumber": 157,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "708dc9f",
-      "commitMessage": "test: simulate failing unit test gate",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "failed",
-      "dockerImageTag": "v1.0.155-708dc9f",
-      "imageSizeMb": 193,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:21.483Z",
-      "finishedAt": "2026-12-01T15:46:21.484Z",
-      "durationSec": 37,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 708dc9f",
-            "[git] Verified commit 708dc9f on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 11,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "failed",
-          "durationSec": 14,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] FAIL: AssertionError in integration/health.spec.ts (expected 200, received 503)",
-            "[ci] Pipeline halted. Docker image build & AWS EC2 rollout aborted to protect production."
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "skipped",
-          "durationSec": null,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.155-708dc9f",
-            "[ci] Skipped due to upstream test failure."
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "skipped",
-          "durationSec": null,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ci] Skipped due to upstream test failure."
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-156",
-      "runNumber": 156,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "505119a",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.154-505119a",
-      "imageSizeMb": 139,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:21.470Z",
-      "finishedAt": "2026-12-01T15:46:21.472Z",
-      "durationSec": 91,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 10,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 505119a",
-            "[git] Verified commit 505119a on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 20,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.154-505119a",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.154-505119a (139 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-155",
-      "runNumber": 155,
-      "projectId": "proj-mx4vdbhw",
-      "projectName": "Jest Smoke Service",
-      "githubRepo": "gowdarakshitha674-lgtm/CloudOps",
-      "branch": "main",
-      "commitSha": "9333560",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.0-9333560",
-      "imageSizeMb": 138,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:21.428Z",
-      "finishedAt": "2026-12-01T15:46:21.430Z",
-      "durationSec": 83,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 17,
-          "logs": [
-            "[webhook] Received push event for gowdarakshitha674-lgtm/CloudOps@main",
-            "[git] Checking out SHA 9333560",
-            "[git] Verified commit 9333560 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 21,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 14,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.0-9333560",
-            "[docker] Built ghcr.io/gowdarakshitha674-lgtm/CloudOps:v1.0.0-9333560 (138 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 8,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :3010",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-154",
-      "runNumber": 154,
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "githubRepo": "cloudops-org/customer-portal",
-      "branch": "main",
-      "commitSha": "8fef620",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.154-8fef620",
-      "imageSizeMb": 144,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.234Z",
-      "finishedAt": "2026-12-01T15:46:11.234Z",
-      "durationSec": 78,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/customer-portal@main",
-            "[git] Checking out SHA 8fef620",
-            "[git] Verified commit 8fef620 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 14,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled React 19 · NGINX Alpine artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 13,
-          "logs": [
-            "[test] Executing: npm run test:e2e:smoke",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 9,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.154-8fef620",
-            "[docker] Built ghcr.io/cloudops-org/customer-portal:v1.0.154-8fef620 (144 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :8081",
-            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET / -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-153",
-      "runNumber": 153,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "5144d52",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.153-5144d52",
-      "imageSizeMb": 144,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.233Z",
-      "finishedAt": "2026-12-01T15:46:11.233Z",
-      "durationSec": 76,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 18,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 5144d52",
-            "[git] Verified commit 5144d52 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 13,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 14,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.153-5144d52",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.153-5144d52 (144 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-152",
-      "runNumber": 152,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "c0ffee1",
-      "commitMessage": "ci: Jenkins multi-stage pipeline build",
-      "triggeredBy": "jenkins-ci",
-      "triggerType": "jenkins_webhook",
-      "provider": "jenkins",
-      "jenkinsBuildNumber": 901,
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.152-c0ffee1",
-      "imageSizeMb": 148,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.200Z",
-      "finishedAt": "2026-12-01T15:46:21.497Z",
-      "durationSec": 60,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA c0ffee1",
-            "[Jenkinsfile] Stage Automated Tests passed (18/18)",
-            "[Jenkinsfile] Stage Automated Tests passed (18/18)"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[build] Executing: npm ci && npm run build"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[test] Executing: npm test -- --ci"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.152-c0ffee1"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-151",
-      "runNumber": 151,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "bb514d3",
-      "commitMessage": "test: simulate failing unit test gate",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "failed",
-      "dockerImageTag": "v2.14.5-bb514d3",
-      "imageSizeMb": 189,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.193Z",
-      "finishedAt": "2026-12-01T15:46:11.195Z",
-      "durationSec": 40,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 17,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA bb514d3",
-            "[git] Verified commit bb514d3 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 9,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "failed",
-          "durationSec": 14,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] FAIL: AssertionError in integration/health.spec.ts (expected 200, received 503)",
-            "[ci] Pipeline halted. Docker image build & AWS EC2 rollout aborted to protect production."
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "skipped",
-          "durationSec": null,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.5-bb514d3",
-            "[ci] Skipped due to upstream test failure."
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "skipped",
-          "durationSec": null,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ci] Skipped due to upstream test failure."
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-150",
-      "runNumber": 150,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "d2668c8",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v2.14.4-d2668c8",
-      "imageSizeMb": 191,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.189Z",
-      "finishedAt": "2026-12-01T15:46:11.189Z",
-      "durationSec": 75,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 13,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA d2668c8",
-            "[git] Verified commit d2668c8 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 9,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 24,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 18,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.4-d2668c8",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v2.14.4-d2668c8 (191 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 11,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-149",
-      "runNumber": 149,
-      "projectId": "proj-mx4vd3ky",
-      "projectName": "Jest Smoke Service",
-      "githubRepo": "gowdarakshitha674-lgtm/CloudOps",
-      "branch": "main",
-      "commitSha": "f6ddb76",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.0-f6ddb76",
-      "imageSizeMb": 138,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-01T15:46:11.170Z",
-      "finishedAt": "2026-12-01T15:46:11.171Z",
-      "durationSec": 87,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 15,
-          "logs": [
-            "[webhook] Received push event for gowdarakshitha674-lgtm/CloudOps@main",
-            "[git] Checking out SHA f6ddb76",
-            "[git] Verified commit f6ddb76 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 21,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 16,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.0-f6ddb76",
-            "[docker] Built ghcr.io/gowdarakshitha674-lgtm/CloudOps:v1.0.0-f6ddb76 (138 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 13,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :3010",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
     {
       "id": "run-148",
       "runNumber": 148,
@@ -1248,21 +359,21 @@
       "os": "Ubuntu 24.04 LTS",
       "dockerVersion": "27.3.1",
       "state": "running",
-      "cpuPercent": 45.8,
-      "memoryPercent": 41.6,
-      "networkInMbps": 71,
-      "networkOutMbps": 99.4,
+      "cpuPercent": 46.1,
+      "memoryPercent": 41.5,
+      "networkInMbps": 60.4,
+      "networkOutMbps": 90.9,
       "uptimeDays": 47,
       "diskPercent": 1,
-      "uptimeSeconds": 4060800,
+      "uptimeSeconds": 5267,
       "securityGroups": [
-        "cloudops-default-sg"
+        "sg-cloudops-default"
       ],
       "openPorts": [
         22,
         80,
         443,
-        9100
+        3000
       ],
       "source": "managed"
     },
@@ -1279,21 +390,21 @@
       "os": "Ubuntu 24.04 LTS",
       "dockerVersion": "27.3.1",
       "state": "running",
-      "cpuPercent": 29.7,
-      "memoryPercent": 36.4,
-      "networkInMbps": 43.3,
-      "networkOutMbps": 61,
+      "cpuPercent": 27.7,
+      "memoryPercent": 36.5,
+      "networkInMbps": 36.4,
+      "networkOutMbps": 52,
       "uptimeDays": 31,
-      "diskPercent": 42.5,
-      "uptimeSeconds": 2678400,
+      "diskPercent": 1,
+      "uptimeSeconds": 5267,
       "securityGroups": [
-        "cloudops-default-sg"
+        "sg-cloudops-default"
       ],
       "openPorts": [
         22,
         80,
         443,
-        9100
+        3000
       ],
       "source": "managed"
     },
@@ -1310,21 +421,21 @@
       "os": "Amazon Linux 2023",
       "dockerVersion": "27.2.0",
       "state": "running",
-      "cpuPercent": 40.8,
+      "cpuPercent": 43.5,
       "memoryPercent": 37.3,
-      "networkInMbps": 37.1,
-      "networkOutMbps": 53.3,
+      "networkInMbps": 34.1,
+      "networkOutMbps": 49.5,
       "uptimeDays": 19,
-      "diskPercent": 42.5,
-      "uptimeSeconds": 1641600,
+      "diskPercent": 1,
+      "uptimeSeconds": 5267,
       "securityGroups": [
-        "cloudops-default-sg"
+        "sg-cloudops-default"
       ],
       "openPorts": [
         22,
         80,
         443,
-        9100
+        3000
       ],
       "source": "managed"
     }
@@ -1332,24 +443,24 @@
   "containers": [
     {
       "id": "cnt-gateway",
-      "containerIdShort": "17c961fc4a07",
+      "containerIdShort": "9f84b2c1d0a7",
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v1.0.158-e4d0b3b",
+      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v2.14.3-a9c41e2",
       "status": "running",
       "replicas": 2,
       "desiredReplicas": 2,
       "hostPort": 443,
       "containerPort": 8080,
-      "cpuPercent": 18.4,
-      "memoryMb": 403,
+      "cpuPercent": 22.2,
+      "memoryMb": 398,
       "memoryLimitMb": 1024,
-      "requestsPerSec": 110,
-      "p95LatencyMs": 28,
-      "errorRatePercent": 0.05,
-      "startedAt": "2026-12-01T15:46:21.562Z",
+      "requestsPerSec": 202,
+      "p95LatencyMs": 27,
+      "errorRatePercent": 0.15,
+      "startedAt": "2026-11-30T13:04:55.337Z",
       "source": "managed"
     },
     {
@@ -1365,35 +476,35 @@
       "desiredReplicas": 2,
       "hostPort": 8443,
       "containerPort": 3001,
-      "cpuPercent": 23.9,
-      "memoryMb": 685,
+      "cpuPercent": 24.6,
+      "memoryMb": 693,
       "memoryLimitMb": 2048,
-      "requestsPerSec": 214,
-      "p95LatencyMs": 38,
-      "errorRatePercent": 0.09,
+      "requestsPerSec": 188,
+      "p95LatencyMs": 35,
+      "errorRatePercent": 0.13,
       "startedAt": "2026-11-30T10:46:55.337Z",
       "source": "managed"
     },
     {
       "id": "cnt-web",
-      "containerIdShort": "ca2dab6ca659",
+      "containerIdShort": "c701d9e2a4b6",
       "projectId": "proj-web",
       "projectName": "Customer Portal UI",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/customer-portal:v1.0.159-1a3257a",
+      "imageTag": "ghcr.io/cloudops-org/customer-portal:v4.2.1-e31d98a",
       "status": "running",
       "replicas": 1,
       "desiredReplicas": 1,
       "hostPort": 8081,
       "containerPort": 80,
-      "cpuPercent": 21.6,
-      "memoryMb": 155,
+      "cpuPercent": 22.4,
+      "memoryMb": 154,
       "memoryLimitMb": 512,
-      "requestsPerSec": 203,
-      "p95LatencyMs": 28,
-      "errorRatePercent": 0.05,
-      "startedAt": "2026-12-01T15:46:21.563Z",
+      "requestsPerSec": 164,
+      "p95LatencyMs": 27,
+      "errorRatePercent": 0.18,
+      "startedAt": "2026-11-30T07:46:55.337Z",
       "source": "managed"
     },
     {
@@ -1409,11 +520,11 @@
       "desiredReplicas": 1,
       "hostPort": 9091,
       "containerPort": 9091,
-      "cpuPercent": 40.1,
-      "memoryMb": 381,
+      "cpuPercent": 40.5,
+      "memoryMb": 379,
       "memoryLimitMb": 512,
       "requestsPerSec": 171,
-      "p95LatencyMs": 149,
+      "p95LatencyMs": 147,
       "errorRatePercent": 1.1,
       "startedAt": "2026-11-29T19:46:55.337Z",
       "source": "managed"
@@ -1422,26 +533,6 @@
   "metricsHistory": {
     "cluster": [
       {
-        "timestamp": "2026-11-30T13:45:40.337Z",
-        "label": "13:45:40",
-        "cpuPercent": 40.2,
-        "memoryPercent": 54.7,
-        "requestsPerSec": 867,
-        "p95LatencyMs": 55,
-        "errorRatePercent": 0.26,
-        "networkMbps": 317
-      },
-      {
-        "timestamp": "2026-11-30T13:45:43.337Z",
-        "label": "13:45:43",
-        "cpuPercent": 39.3,
-        "memoryPercent": 54.4,
-        "requestsPerSec": 834,
-        "p95LatencyMs": 54,
-        "errorRatePercent": 0.26,
-        "networkMbps": 313.8
-      },
-      {
         "timestamp": "2026-11-30T13:45:46.337Z",
         "label": "13:45:46",
         "cpuPercent": 38.2,
@@ -1449,7 +540,9 @@
         "requestsPerSec": 798,
         "p95LatencyMs": 52,
         "errorRatePercent": 0.26,
-        "networkMbps": 310
+        "networkMbps": 310,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:49.337Z",
@@ -1459,7 +552,9 @@
         "requestsPerSec": 768,
         "p95LatencyMs": 49,
         "errorRatePercent": 0.27,
-        "networkMbps": 306.1
+        "networkMbps": 306.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:52.337Z",
@@ -1469,7 +564,9 @@
         "requestsPerSec": 741,
         "p95LatencyMs": 45,
         "errorRatePercent": 0.27,
-        "networkMbps": 302.6
+        "networkMbps": 302.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:55.337Z",
@@ -1479,7 +576,9 @@
         "requestsPerSec": 723,
         "p95LatencyMs": 42,
         "errorRatePercent": 0.26,
-        "networkMbps": 300
+        "networkMbps": 300,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
@@ -1489,7 +588,9 @@
         "requestsPerSec": 711,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.27,
-        "networkMbps": 298.5
+        "networkMbps": 298.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:01.337Z",
@@ -1499,7 +600,9 @@
         "requestsPerSec": 711,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.27,
-        "networkMbps": 298.4
+        "networkMbps": 298.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:04.337Z",
@@ -1509,7 +612,9 @@
         "requestsPerSec": 723,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.26,
-        "networkMbps": 299.6
+        "networkMbps": 299.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:07.337Z",
@@ -1519,7 +624,9 @@
         "requestsPerSec": 741,
         "p95LatencyMs": 38,
         "errorRatePercent": 0.26,
-        "networkMbps": 302
+        "networkMbps": 302,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:10.337Z",
@@ -1529,7 +636,9 @@
         "requestsPerSec": 768,
         "p95LatencyMs": 40,
         "errorRatePercent": 0.26,
-        "networkMbps": 305.3
+        "networkMbps": 305.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:13.337Z",
@@ -1539,7 +648,9 @@
         "requestsPerSec": 801,
         "p95LatencyMs": 43,
         "errorRatePercent": 0.26,
-        "networkMbps": 309.1
+        "networkMbps": 309.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:16.337Z",
@@ -1549,7 +660,9 @@
         "requestsPerSec": 834,
         "p95LatencyMs": 47,
         "errorRatePercent": 0.27,
-        "networkMbps": 313
+        "networkMbps": 313,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:19.337Z",
@@ -1559,7 +672,9 @@
         "requestsPerSec": 867,
         "p95LatencyMs": 50,
         "errorRatePercent": 0.27,
-        "networkMbps": 316.4
+        "networkMbps": 316.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:22.337Z",
@@ -1569,7 +684,9 @@
         "requestsPerSec": 897,
         "p95LatencyMs": 53,
         "errorRatePercent": 0.26,
-        "networkMbps": 319.1
+        "networkMbps": 319.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:25.337Z",
@@ -1579,7 +696,9 @@
         "requestsPerSec": 921,
         "p95LatencyMs": 55,
         "errorRatePercent": 0.27,
-        "networkMbps": 320.5
+        "networkMbps": 320.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:28.337Z",
@@ -1589,7 +708,9 @@
         "requestsPerSec": 933,
         "p95LatencyMs": 55,
         "errorRatePercent": 0.27,
-        "networkMbps": 320.5
+        "networkMbps": 320.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:31.337Z",
@@ -1599,7 +720,9 @@
         "requestsPerSec": 939,
         "p95LatencyMs": 54,
         "errorRatePercent": 0.26,
-        "networkMbps": 319.3
+        "networkMbps": 319.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:34.337Z",
@@ -1609,7 +732,9 @@
         "requestsPerSec": 933,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.26,
-        "networkMbps": 316.9
+        "networkMbps": 316.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:37.337Z",
@@ -1619,7 +744,9 @@
         "requestsPerSec": 918,
         "p95LatencyMs": 48,
         "errorRatePercent": 0.26,
-        "networkMbps": 313.6
+        "networkMbps": 313.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:40.337Z",
@@ -1629,7 +756,9 @@
         "requestsPerSec": 894,
         "p95LatencyMs": 44,
         "errorRatePercent": 0.26,
-        "networkMbps": 309.7
+        "networkMbps": 309.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:43.337Z",
@@ -1639,7 +768,9 @@
         "requestsPerSec": 864,
         "p95LatencyMs": 41,
         "errorRatePercent": 0.27,
-        "networkMbps": 306
+        "networkMbps": 306,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:46.337Z",
@@ -1649,7 +780,9 @@
         "requestsPerSec": 831,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.27,
-        "networkMbps": 302.4
+        "networkMbps": 302.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:49.337Z",
@@ -1659,7 +792,9 @@
         "requestsPerSec": 798,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.26,
-        "networkMbps": 299.9
+        "networkMbps": 299.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:52.337Z",
@@ -1669,7 +804,9 @@
         "requestsPerSec": 765,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.27,
-        "networkMbps": 298.5
+        "networkMbps": 298.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:55.337Z",
@@ -1679,7 +816,9 @@
         "requestsPerSec": 741,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.27,
-        "networkMbps": 298.4
+        "networkMbps": 298.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:24.562Z",
@@ -1689,7 +828,9 @@
         "requestsPerSec": 787,
         "p95LatencyMs": 76,
         "errorRatePercent": 0.44,
-        "networkMbps": 359
+        "networkMbps": 359,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:27.562Z",
@@ -1699,7 +840,9 @@
         "requestsPerSec": 774,
         "p95LatencyMs": 74,
         "errorRatePercent": 0.44,
-        "networkMbps": 358.8
+        "networkMbps": 358.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:30.562Z",
@@ -1709,7 +852,9 @@
         "requestsPerSec": 769,
         "p95LatencyMs": 76,
         "errorRatePercent": 0.45,
-        "networkMbps": 348.9
+        "networkMbps": 348.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:33.563Z",
@@ -1719,30 +864,36 @@
         "requestsPerSec": 799,
         "p95LatencyMs": 72,
         "errorRatePercent": 0.45,
-        "networkMbps": 365.1
+        "networkMbps": 365.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-16T16:01:29.980Z",
+        "label": "21:31:29",
+        "cpuPercent": 39.9,
+        "memoryPercent": 38.4,
+        "requestsPerSec": 776,
+        "p95LatencyMs": 72,
+        "errorRatePercent": 0.45,
+        "networkMbps": 363.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-18T14:07:07.159Z",
+        "label": "14:07:07",
+        "cpuPercent": 39.1,
+        "memoryPercent": 38.4,
+        "diskPercent": 1,
+        "requestsPerSec": 725,
+        "p95LatencyMs": 70,
+        "errorRatePercent": 0.46,
+        "networkMbps": 323.3,
+        "uptimeSeconds": 5267
       }
     ],
     "ec2-prod-us-east-1a": [
-      {
-        "timestamp": "2026-11-30T13:45:40.337Z",
-        "label": "13:45:40",
-        "cpuPercent": 42.8,
-        "memoryPercent": 58,
-        "requestsPerSec": 194,
-        "p95LatencyMs": 41,
-        "errorRatePercent": 0.25,
-        "networkMbps": 116
-      },
-      {
-        "timestamp": "2026-11-30T13:45:43.337Z",
-        "label": "13:45:43",
-        "cpuPercent": 42.8,
-        "memoryPercent": 58,
-        "requestsPerSec": 183,
-        "p95LatencyMs": 40,
-        "errorRatePercent": 0.25,
-        "networkMbps": 116
-      },
       {
         "timestamp": "2026-11-30T13:45:46.337Z",
         "label": "13:45:46",
@@ -1751,7 +902,9 @@
         "requestsPerSec": 171,
         "p95LatencyMs": 38,
         "errorRatePercent": 0.24,
-        "networkMbps": 115.4
+        "networkMbps": 115.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:49.337Z",
@@ -1761,7 +914,9 @@
         "requestsPerSec": 161,
         "p95LatencyMs": 35,
         "errorRatePercent": 0.22,
-        "networkMbps": 114.1
+        "networkMbps": 114.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:52.337Z",
@@ -1771,7 +926,9 @@
         "requestsPerSec": 152,
         "p95LatencyMs": 31,
         "errorRatePercent": 0.19,
-        "networkMbps": 112.5
+        "networkMbps": 112.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:55.337Z",
@@ -1781,7 +938,9 @@
         "requestsPerSec": 146,
         "p95LatencyMs": 28,
         "errorRatePercent": 0.16,
-        "networkMbps": 110.7
+        "networkMbps": 110.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
@@ -1791,7 +950,9 @@
         "requestsPerSec": 142,
         "p95LatencyMs": 25,
         "errorRatePercent": 0.19,
-        "networkMbps": 108.8
+        "networkMbps": 108.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:01.337Z",
@@ -1801,7 +962,9 @@
         "requestsPerSec": 142,
         "p95LatencyMs": 23,
         "errorRatePercent": 0.22,
-        "networkMbps": 107.2
+        "networkMbps": 107.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:04.337Z",
@@ -1811,7 +974,9 @@
         "requestsPerSec": 146,
         "p95LatencyMs": 23,
         "errorRatePercent": 0.24,
-        "networkMbps": 106
+        "networkMbps": 106,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:07.337Z",
@@ -1821,7 +986,9 @@
         "requestsPerSec": 152,
         "p95LatencyMs": 24,
         "errorRatePercent": 0.25,
-        "networkMbps": 105.4
+        "networkMbps": 105.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:10.337Z",
@@ -1831,7 +998,9 @@
         "requestsPerSec": 161,
         "p95LatencyMs": 26,
         "errorRatePercent": 0.25,
-        "networkMbps": 105.4
+        "networkMbps": 105.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:13.337Z",
@@ -1841,7 +1010,9 @@
         "requestsPerSec": 172,
         "p95LatencyMs": 29,
         "errorRatePercent": 0.24,
-        "networkMbps": 106.1
+        "networkMbps": 106.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:16.337Z",
@@ -1851,7 +1022,9 @@
         "requestsPerSec": 183,
         "p95LatencyMs": 33,
         "errorRatePercent": 0.22,
-        "networkMbps": 107.3
+        "networkMbps": 107.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:19.337Z",
@@ -1861,7 +1034,9 @@
         "requestsPerSec": 194,
         "p95LatencyMs": 36,
         "errorRatePercent": 0.19,
-        "networkMbps": 108.9
+        "networkMbps": 108.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:22.337Z",
@@ -1871,7 +1046,9 @@
         "requestsPerSec": 204,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.16,
-        "networkMbps": 110.8
+        "networkMbps": 110.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:25.337Z",
@@ -1881,7 +1058,9 @@
         "requestsPerSec": 212,
         "p95LatencyMs": 41,
         "errorRatePercent": 0.19,
-        "networkMbps": 112.6
+        "networkMbps": 112.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:28.337Z",
@@ -1891,7 +1070,9 @@
         "requestsPerSec": 216,
         "p95LatencyMs": 41,
         "errorRatePercent": 0.22,
-        "networkMbps": 114.2
+        "networkMbps": 114.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:31.337Z",
@@ -1901,7 +1082,9 @@
         "requestsPerSec": 218,
         "p95LatencyMs": 40,
         "errorRatePercent": 0.24,
-        "networkMbps": 115.4
+        "networkMbps": 115.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:34.337Z",
@@ -1911,7 +1094,9 @@
         "requestsPerSec": 216,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.25,
-        "networkMbps": 116
+        "networkMbps": 116,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:37.337Z",
@@ -1921,7 +1106,9 @@
         "requestsPerSec": 211,
         "p95LatencyMs": 34,
         "errorRatePercent": 0.25,
-        "networkMbps": 116
+        "networkMbps": 116,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:40.337Z",
@@ -1931,7 +1118,9 @@
         "requestsPerSec": 203,
         "p95LatencyMs": 30,
         "errorRatePercent": 0.24,
-        "networkMbps": 115.3
+        "networkMbps": 115.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:43.337Z",
@@ -1941,7 +1130,9 @@
         "requestsPerSec": 193,
         "p95LatencyMs": 27,
         "errorRatePercent": 0.22,
-        "networkMbps": 114.1
+        "networkMbps": 114.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:46.337Z",
@@ -1951,7 +1142,9 @@
         "requestsPerSec": 182,
         "p95LatencyMs": 25,
         "errorRatePercent": 0.19,
-        "networkMbps": 112.4
+        "networkMbps": 112.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:49.337Z",
@@ -1961,7 +1154,9 @@
         "requestsPerSec": 171,
         "p95LatencyMs": 23,
         "errorRatePercent": 0.16,
-        "networkMbps": 110.6
+        "networkMbps": 110.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:52.337Z",
@@ -1971,7 +1166,9 @@
         "requestsPerSec": 160,
         "p95LatencyMs": 23,
         "errorRatePercent": 0.19,
-        "networkMbps": 108.7
+        "networkMbps": 108.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:55.337Z",
@@ -1981,7 +1178,9 @@
         "requestsPerSec": 152,
         "p95LatencyMs": 25,
         "errorRatePercent": 0.22,
-        "networkMbps": 107.1
+        "networkMbps": 107.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:24.562Z",
@@ -1991,7 +1190,9 @@
         "requestsPerSec": 506,
         "p95LatencyMs": 25,
         "errorRatePercent": 0.14,
-        "networkMbps": 203.4
+        "networkMbps": 203.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:27.562Z",
@@ -2001,7 +1202,9 @@
         "requestsPerSec": 456,
         "p95LatencyMs": 26,
         "errorRatePercent": 0.14,
-        "networkMbps": 191.5
+        "networkMbps": 191.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:30.562Z",
@@ -2011,7 +1214,9 @@
         "requestsPerSec": 417,
         "p95LatencyMs": 30,
         "errorRatePercent": 0.17,
-        "networkMbps": 174.9
+        "networkMbps": 174.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:33.563Z",
@@ -2021,30 +1226,36 @@
         "requestsPerSec": 414,
         "p95LatencyMs": 30,
         "errorRatePercent": 0.16,
-        "networkMbps": 170.4
+        "networkMbps": 170.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-16T16:01:29.980Z",
+        "label": "21:31:29",
+        "cpuPercent": 47.2,
+        "memoryPercent": 41.5,
+        "requestsPerSec": 380,
+        "p95LatencyMs": 30,
+        "errorRatePercent": 0.13,
+        "networkMbps": 163.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-18T14:07:07.159Z",
+        "label": "14:07:07",
+        "cpuPercent": 46.1,
+        "memoryPercent": 41.5,
+        "diskPercent": 1,
+        "requestsPerSec": 366,
+        "p95LatencyMs": 27,
+        "errorRatePercent": 0.16,
+        "networkMbps": 151.3,
+        "uptimeSeconds": 5267
       }
     ],
     "ec2-prod-ap-south-1b": [
-      {
-        "timestamp": "2026-11-30T13:45:40.337Z",
-        "label": "13:45:40",
-        "cpuPercent": 54.8,
-        "memoryPercent": 65.7,
-        "requestsPerSec": 289,
-        "p95LatencyMs": 55,
-        "errorRatePercent": 0.36,
-        "networkMbps": 159.1
-      },
-      {
-        "timestamp": "2026-11-30T13:45:43.337Z",
-        "label": "13:45:43",
-        "cpuPercent": 53.5,
-        "memoryPercent": 65.2,
-        "requestsPerSec": 278,
-        "p95LatencyMs": 54,
-        "errorRatePercent": 0.33,
-        "networkMbps": 157.6
-      },
       {
         "timestamp": "2026-11-30T13:45:46.337Z",
         "label": "13:45:46",
@@ -2053,7 +1264,9 @@
         "requestsPerSec": 266,
         "p95LatencyMs": 52,
         "errorRatePercent": 0.3,
-        "networkMbps": 155.7
+        "networkMbps": 155.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:49.337Z",
@@ -2063,7 +1276,9 @@
         "requestsPerSec": 256,
         "p95LatencyMs": 49,
         "errorRatePercent": 0.33,
-        "networkMbps": 153.9
+        "networkMbps": 153.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:52.337Z",
@@ -2073,7 +1288,9 @@
         "requestsPerSec": 247,
         "p95LatencyMs": 45,
         "errorRatePercent": 0.36,
-        "networkMbps": 152.2
+        "networkMbps": 152.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:55.337Z",
@@ -2083,7 +1300,9 @@
         "requestsPerSec": 241,
         "p95LatencyMs": 42,
         "errorRatePercent": 0.38,
-        "networkMbps": 150.9
+        "networkMbps": 150.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
@@ -2093,7 +1312,9 @@
         "requestsPerSec": 237,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.39,
-        "networkMbps": 150.2
+        "networkMbps": 150.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:01.337Z",
@@ -2103,7 +1324,9 @@
         "requestsPerSec": 237,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.39,
-        "networkMbps": 150.2
+        "networkMbps": 150.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:04.337Z",
@@ -2113,7 +1336,9 @@
         "requestsPerSec": 241,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.38,
-        "networkMbps": 150.7
+        "networkMbps": 150.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:07.337Z",
@@ -2123,7 +1348,9 @@
         "requestsPerSec": 247,
         "p95LatencyMs": 38,
         "errorRatePercent": 0.36,
-        "networkMbps": 151.9
+        "networkMbps": 151.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:10.337Z",
@@ -2133,7 +1360,9 @@
         "requestsPerSec": 256,
         "p95LatencyMs": 40,
         "errorRatePercent": 0.33,
-        "networkMbps": 153.5
+        "networkMbps": 153.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:13.337Z",
@@ -2143,7 +1372,9 @@
         "requestsPerSec": 267,
         "p95LatencyMs": 43,
         "errorRatePercent": 0.3,
-        "networkMbps": 155.3
+        "networkMbps": 155.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:16.337Z",
@@ -2153,7 +1384,9 @@
         "requestsPerSec": 278,
         "p95LatencyMs": 47,
         "errorRatePercent": 0.33,
-        "networkMbps": 157.2
+        "networkMbps": 157.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:19.337Z",
@@ -2163,7 +1396,9 @@
         "requestsPerSec": 289,
         "p95LatencyMs": 50,
         "errorRatePercent": 0.36,
-        "networkMbps": 158.8
+        "networkMbps": 158.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:22.337Z",
@@ -2173,7 +1408,9 @@
         "requestsPerSec": 299,
         "p95LatencyMs": 53,
         "errorRatePercent": 0.38,
-        "networkMbps": 160.1
+        "networkMbps": 160.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:25.337Z",
@@ -2183,7 +1420,9 @@
         "requestsPerSec": 307,
         "p95LatencyMs": 55,
         "errorRatePercent": 0.39,
-        "networkMbps": 160.8
+        "networkMbps": 160.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:28.337Z",
@@ -2193,7 +1432,9 @@
         "requestsPerSec": 311,
         "p95LatencyMs": 55,
         "errorRatePercent": 0.39,
-        "networkMbps": 160.8
+        "networkMbps": 160.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:31.337Z",
@@ -2203,7 +1444,9 @@
         "requestsPerSec": 313,
         "p95LatencyMs": 54,
         "errorRatePercent": 0.38,
-        "networkMbps": 160.2
+        "networkMbps": 160.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:34.337Z",
@@ -2213,7 +1456,9 @@
         "requestsPerSec": 311,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.36,
-        "networkMbps": 159.1
+        "networkMbps": 159.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:37.337Z",
@@ -2223,7 +1468,9 @@
         "requestsPerSec": 306,
         "p95LatencyMs": 48,
         "errorRatePercent": 0.33,
-        "networkMbps": 157.5
+        "networkMbps": 157.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:40.337Z",
@@ -2233,7 +1480,9 @@
         "requestsPerSec": 298,
         "p95LatencyMs": 44,
         "errorRatePercent": 0.3,
-        "networkMbps": 155.6
+        "networkMbps": 155.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:43.337Z",
@@ -2243,7 +1492,9 @@
         "requestsPerSec": 288,
         "p95LatencyMs": 41,
         "errorRatePercent": 0.33,
-        "networkMbps": 153.8
+        "networkMbps": 153.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:46.337Z",
@@ -2253,7 +1504,9 @@
         "requestsPerSec": 277,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.36,
-        "networkMbps": 152.1
+        "networkMbps": 152.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:49.337Z",
@@ -2263,7 +1516,9 @@
         "requestsPerSec": 266,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.38,
-        "networkMbps": 150.9
+        "networkMbps": 150.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:52.337Z",
@@ -2273,7 +1528,9 @@
         "requestsPerSec": 255,
         "p95LatencyMs": 37,
         "errorRatePercent": 0.39,
-        "networkMbps": 150.2
+        "networkMbps": 150.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:55.337Z",
@@ -2283,7 +1540,9 @@
         "requestsPerSec": 247,
         "p95LatencyMs": 39,
         "errorRatePercent": 0.39,
-        "networkMbps": 150.2
+        "networkMbps": 150.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:24.562Z",
@@ -2293,7 +1552,9 @@
         "requestsPerSec": 199,
         "p95LatencyMs": 48,
         "errorRatePercent": 0.08,
-        "networkMbps": 96
+        "networkMbps": 96,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:27.562Z",
@@ -2303,7 +1564,9 @@
         "requestsPerSec": 204,
         "p95LatencyMs": 46,
         "errorRatePercent": 0.08,
-        "networkMbps": 97.7
+        "networkMbps": 97.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:30.562Z",
@@ -2313,7 +1576,9 @@
         "requestsPerSec": 209,
         "p95LatencyMs": 47,
         "errorRatePercent": 0.09,
-        "networkMbps": 102
+        "networkMbps": 102,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:33.563Z",
@@ -2323,30 +1588,36 @@
         "requestsPerSec": 214,
         "p95LatencyMs": 38,
         "errorRatePercent": 0.09,
-        "networkMbps": 104.3
+        "networkMbps": 104.3,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-16T16:01:29.980Z",
+        "label": "21:31:29",
+        "cpuPercent": 29.9,
+        "memoryPercent": 36.4,
+        "requestsPerSec": 214,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.13,
+        "networkMbps": 108.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-18T14:07:07.159Z",
+        "label": "14:07:07",
+        "cpuPercent": 27.7,
+        "memoryPercent": 36.5,
+        "diskPercent": 1,
+        "requestsPerSec": 188,
+        "p95LatencyMs": 35,
+        "errorRatePercent": 0.13,
+        "networkMbps": 88.4,
+        "uptimeSeconds": 5267
       }
     ],
     "ec2-stg-eu-west-1a": [
-      {
-        "timestamp": "2026-11-30T13:45:40.337Z",
-        "label": "13:45:40",
-        "cpuPercent": 23,
-        "memoryPercent": 40.5,
-        "requestsPerSec": 384,
-        "p95LatencyMs": 69,
-        "errorRatePercent": 0.18,
-        "networkMbps": 41.9
-      },
-      {
-        "timestamp": "2026-11-30T13:45:43.337Z",
-        "label": "13:45:43",
-        "cpuPercent": 21.5,
-        "memoryPercent": 40,
-        "requestsPerSec": 373,
-        "p95LatencyMs": 68,
-        "errorRatePercent": 0.21,
-        "networkMbps": 40.2
-      },
       {
         "timestamp": "2026-11-30T13:45:46.337Z",
         "label": "13:45:46",
@@ -2355,7 +1626,9 @@
         "requestsPerSec": 361,
         "p95LatencyMs": 66,
         "errorRatePercent": 0.23,
-        "networkMbps": 38.9
+        "networkMbps": 38.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:49.337Z",
@@ -2365,7 +1638,9 @@
         "requestsPerSec": 351,
         "p95LatencyMs": 63,
         "errorRatePercent": 0.25,
-        "networkMbps": 38.1
+        "networkMbps": 38.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:52.337Z",
@@ -2375,7 +1650,9 @@
         "requestsPerSec": 342,
         "p95LatencyMs": 59,
         "errorRatePercent": 0.25,
-        "networkMbps": 37.9
+        "networkMbps": 37.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:55.337Z",
@@ -2385,7 +1662,9 @@
         "requestsPerSec": 336,
         "p95LatencyMs": 56,
         "errorRatePercent": 0.24,
-        "networkMbps": 38.4
+        "networkMbps": 38.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
@@ -2395,7 +1674,9 @@
         "requestsPerSec": 332,
         "p95LatencyMs": 53,
         "errorRatePercent": 0.22,
-        "networkMbps": 39.5
+        "networkMbps": 39.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:01.337Z",
@@ -2405,7 +1686,9 @@
         "requestsPerSec": 332,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.2,
-        "networkMbps": 41
+        "networkMbps": 41,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:04.337Z",
@@ -2415,7 +1698,9 @@
         "requestsPerSec": 336,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.17,
-        "networkMbps": 42.9
+        "networkMbps": 42.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:07.337Z",
@@ -2425,7 +1710,9 @@
         "requestsPerSec": 342,
         "p95LatencyMs": 52,
         "errorRatePercent": 0.18,
-        "networkMbps": 44.7
+        "networkMbps": 44.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:10.337Z",
@@ -2435,7 +1722,9 @@
         "requestsPerSec": 351,
         "p95LatencyMs": 54,
         "errorRatePercent": 0.21,
-        "networkMbps": 46.4
+        "networkMbps": 46.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:13.337Z",
@@ -2445,7 +1734,9 @@
         "requestsPerSec": 362,
         "p95LatencyMs": 57,
         "errorRatePercent": 0.23,
-        "networkMbps": 47.7
+        "networkMbps": 47.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:16.337Z",
@@ -2455,7 +1746,9 @@
         "requestsPerSec": 373,
         "p95LatencyMs": 61,
         "errorRatePercent": 0.25,
-        "networkMbps": 48.5
+        "networkMbps": 48.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:19.337Z",
@@ -2465,7 +1758,9 @@
         "requestsPerSec": 384,
         "p95LatencyMs": 64,
         "errorRatePercent": 0.25,
-        "networkMbps": 48.7
+        "networkMbps": 48.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:22.337Z",
@@ -2475,7 +1770,9 @@
         "requestsPerSec": 394,
         "p95LatencyMs": 67,
         "errorRatePercent": 0.24,
-        "networkMbps": 48.2
+        "networkMbps": 48.2,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:25.337Z",
@@ -2485,7 +1782,9 @@
         "requestsPerSec": 402,
         "p95LatencyMs": 69,
         "errorRatePercent": 0.22,
-        "networkMbps": 47.1
+        "networkMbps": 47.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:28.337Z",
@@ -2495,7 +1794,9 @@
         "requestsPerSec": 406,
         "p95LatencyMs": 69,
         "errorRatePercent": 0.2,
-        "networkMbps": 45.5
+        "networkMbps": 45.5,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:31.337Z",
@@ -2505,7 +1806,9 @@
         "requestsPerSec": 408,
         "p95LatencyMs": 68,
         "errorRatePercent": 0.17,
-        "networkMbps": 43.7
+        "networkMbps": 43.7,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:34.337Z",
@@ -2515,7 +1818,9 @@
         "requestsPerSec": 406,
         "p95LatencyMs": 65,
         "errorRatePercent": 0.18,
-        "networkMbps": 41.8
+        "networkMbps": 41.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:37.337Z",
@@ -2525,7 +1830,9 @@
         "requestsPerSec": 401,
         "p95LatencyMs": 62,
         "errorRatePercent": 0.21,
-        "networkMbps": 40.1
+        "networkMbps": 40.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:40.337Z",
@@ -2535,7 +1842,9 @@
         "requestsPerSec": 393,
         "p95LatencyMs": 58,
         "errorRatePercent": 0.23,
-        "networkMbps": 38.8
+        "networkMbps": 38.8,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:43.337Z",
@@ -2545,7 +1854,9 @@
         "requestsPerSec": 383,
         "p95LatencyMs": 55,
         "errorRatePercent": 0.25,
-        "networkMbps": 38.1
+        "networkMbps": 38.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:46.337Z",
@@ -2555,7 +1866,9 @@
         "requestsPerSec": 372,
         "p95LatencyMs": 53,
         "errorRatePercent": 0.25,
-        "networkMbps": 37.9
+        "networkMbps": 37.9,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:49.337Z",
@@ -2565,7 +1878,9 @@
         "requestsPerSec": 361,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.24,
-        "networkMbps": 38.4
+        "networkMbps": 38.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:52.337Z",
@@ -2575,7 +1890,9 @@
         "requestsPerSec": 350,
         "p95LatencyMs": 51,
         "errorRatePercent": 0.22,
-        "networkMbps": 39.6
+        "networkMbps": 39.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:46:55.337Z",
@@ -2585,7 +1902,9 @@
         "requestsPerSec": 342,
         "p95LatencyMs": 53,
         "errorRatePercent": 0.2,
-        "networkMbps": 41.1
+        "networkMbps": 41.1,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:24.562Z",
@@ -2595,7 +1914,9 @@
         "requestsPerSec": 82,
         "p95LatencyMs": 155,
         "errorRatePercent": 1.1,
-        "networkMbps": 59.6
+        "networkMbps": 59.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:27.562Z",
@@ -2605,7 +1926,9 @@
         "requestsPerSec": 114,
         "p95LatencyMs": 151,
         "errorRatePercent": 1.1,
-        "networkMbps": 69.6
+        "networkMbps": 69.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:30.562Z",
@@ -2615,7 +1938,9 @@
         "requestsPerSec": 143,
         "p95LatencyMs": 151,
         "errorRatePercent": 1.1,
-        "networkMbps": 72
+        "networkMbps": 72,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
       },
       {
         "timestamp": "2026-11-30T13:50:33.563Z",
@@ -2625,179 +1950,37 @@
         "requestsPerSec": 171,
         "p95LatencyMs": 149,
         "errorRatePercent": 1.1,
-        "networkMbps": 90.4
+        "networkMbps": 90.4,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-16T16:01:29.980Z",
+        "label": "21:31:29",
+        "cpuPercent": 42.5,
+        "memoryPercent": 37.3,
+        "requestsPerSec": 182,
+        "p95LatencyMs": 147,
+        "errorRatePercent": 1.1,
+        "networkMbps": 91.6,
+        "diskPercent": 42.1,
+        "uptimeSeconds": 3600
+      },
+      {
+        "timestamp": "2026-12-18T14:07:07.159Z",
+        "label": "14:07:07",
+        "cpuPercent": 43.5,
+        "memoryPercent": 37.3,
+        "diskPercent": 1,
+        "requestsPerSec": 171,
+        "p95LatencyMs": 147,
+        "errorRatePercent": 1.1,
+        "networkMbps": 83.6,
+        "uptimeSeconds": 5267
       }
     ]
   },
   "deployments": [
-    {
-      "id": "dep-81563",
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "versionTag": "v1.0.159-1a3257a",
-      "commitSha": "1a3257a",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:21.563Z",
-      "durationSec": 71,
-      "canRollback": true
-    },
-    {
-      "id": "dep-81562",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.158-e4d0b3b",
-      "commitSha": "e4d0b3b",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:21.562Z",
-      "durationSec": 107,
-      "canRollback": true
-    },
-    {
-      "id": "dep-81497",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.152-c0ffee1",
-      "commitSha": "c0ffee1",
-      "commitMessage": "ci: Jenkins multi-stage pipeline build",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "jenkins-ci",
-      "deployedAt": "2026-12-01T15:46:21.497Z",
-      "durationSec": 60,
-      "canRollback": true
-    },
-    {
-      "id": "dep-81484",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.155-708dc9f",
-      "commitSha": "708dc9f",
-      "commitMessage": "test: simulate failing unit test gate",
-      "instanceName": "prod-app-node-01",
-      "status": "failed",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:21.484Z",
-      "durationSec": 37,
-      "canRollback": false
-    },
-    {
-      "id": "dep-81472",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.154-505119a",
-      "commitSha": "505119a",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:21.472Z",
-      "durationSec": 91,
-      "canRollback": true
-    },
-    {
-      "id": "dep-81430",
-      "projectId": "proj-mx4vdbhw",
-      "projectName": "Jest Smoke Service",
-      "versionTag": "v1.0.0-9333560",
-      "commitSha": "9333560",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:21.430Z",
-      "durationSec": 83,
-      "canRollback": true
-    },
-    {
-      "id": "dep-71234",
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "versionTag": "v1.0.154-8fef620",
-      "commitSha": "8fef620",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:11.234Z",
-      "durationSec": 78,
-      "canRollback": true
-    },
-    {
-      "id": "dep-71233",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.153-5144d52",
-      "commitSha": "5144d52",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:11.233Z",
-      "durationSec": 76,
-      "canRollback": true
-    },
-    {
-      "id": "dep-71200",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.152-c0ffee1",
-      "commitSha": "c0ffee1",
-      "commitMessage": "ci: Jenkins multi-stage pipeline build",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "jenkins-ci",
-      "deployedAt": "2026-12-01T15:46:11.200Z",
-      "durationSec": 60,
-      "canRollback": true
-    },
-    {
-      "id": "dep-71195",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v2.14.5-bb514d3",
-      "commitSha": "bb514d3",
-      "commitMessage": "test: simulate failing unit test gate",
-      "instanceName": "prod-app-node-01",
-      "status": "failed",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:11.195Z",
-      "durationSec": 40,
-      "canRollback": false
-    },
-    {
-      "id": "dep-71189",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v2.14.4-d2668c8",
-      "commitSha": "d2668c8",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:11.189Z",
-      "durationSec": 75,
-      "canRollback": true
-    },
-    {
-      "id": "dep-71171",
-      "projectId": "proj-mx4vd3ky",
-      "projectName": "Jest Smoke Service",
-      "versionTag": "v1.0.0-f6ddb76",
-      "commitSha": "f6ddb76",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-01T15:46:11.171Z",
-      "durationSec": 87,
-      "canRollback": true
-    },
     {
       "id": "dep-501",
       "projectId": "proj-gateway",
@@ -2870,32 +2053,6 @@
     }
   ],
   "alerts": [
-    {
-      "id": "alt-1484",
-      "ruleId": "ci-test-fail",
-      "ruleName": "CI/CD Automated Test Failure",
-      "severity": "critical",
-      "state": "firing",
-      "target": "Edge API Gateway · 708dc9f",
-      "metricQuery": "github_actions_run_status{repo=\"cloudops-org/edge-api-gateway\"}",
-      "currentValue": "FAILED",
-      "threshold": "PASS",
-      "summary": "Build #157 failed automated tests; production container kept on v1.0.154-505119a.",
-      "triggeredAt": "2026-12-01T15:46:21.484Z"
-    },
-    {
-      "id": "alt-1195",
-      "ruleId": "ci-test-fail",
-      "ruleName": "CI/CD Automated Test Failure",
-      "severity": "critical",
-      "state": "firing",
-      "target": "Edge API Gateway · bb514d3",
-      "metricQuery": "github_actions_run_status{repo=\"cloudops-org/edge-api-gateway\"}",
-      "currentValue": "FAILED",
-      "threshold": "PASS",
-      "summary": "Build #151 failed automated tests; production container kept on v2.14.4-d2668c8.",
-      "triggeredAt": "2026-12-01T15:46:11.195Z"
-    },
     {
       "id": "alt-302",
       "ruleId": "rule-lat",
@@ -3030,83 +2187,77 @@
       "status": "active"
     }
   ],
-  "lastUpdated": "2026-12-01T15:46:21.591Z",
+  "lastUpdated": "2026-12-18T14:07:07.586Z",
   "notificationPreferences": {
     "recipientEmail": "gowdarakshitha674@gmail.com",
     "deploymentFailures": true,
     "highSeverityAlerts": true,
     "newMemberInvites": true,
     "deploymentSuccesses": false,
-    "updatedAt": "2026-12-01T15:46:21.591Z"
+    "updatedAt": "2026-11-30T13:50:34.111Z"
   },
-  "notificationLogs": [
-    {
-      "id": "ntf-81484",
-      "eventType": "deployment_failure",
-      "recipientEmail": "gowdarakshitha674@gmail.com",
-      "subject": "[CloudOps] Build #157 failed on Edge API Gateway (708dc9f)",
-      "sentAt": "2026-12-01T15:46:21.484Z",
-      "status": "delivered"
-    },
-    {
-      "id": "ntf-71195",
-      "eventType": "deployment_failure",
-      "recipientEmail": "gowdarakshitha674@gmail.com",
-      "subject": "[CloudOps] Build #151 failed on Edge API Gateway (bb514d3)",
-      "sentAt": "2026-12-01T15:46:11.195Z",
-      "status": "delivered"
-    }
-  ],
+  "notificationLogs": [],
   "integrations": {
     "mongodb": {
-      "configured": false,
-      "connected": false,
-      "mode": "memory-fallback",
-      "endpoint": "Not configured (MONGODB_URI unset)",
-      "detail": "Using in-memory fallback until MONGODB_URI is set"
+      "configured": true,
+      "connected": true,
+      "status": "connected",
+      "mode": "mongodb-atlas",
+      "endpoint": "mongodb+srv://*** (configured)",
+      "detail": "Connected to database \"cloudops\""
     },
     "github": {
-      "configured": false,
+      "configured": true,
       "connected": true,
-      "mode": "public-api+webhooks",
+      "status": "connected",
+      "mode": "github-api+webhooks",
       "endpoint": "https://api.github.com",
-      "detail": "Public GitHub API active; set GITHUB_WEBHOOK_SECRET for signed hooks"
+      "detail": "GitHub API token verified and HMAC-SHA256 webhook verification enabled"
     },
     "jenkins": {
-      "configured": false,
+      "configured": true,
       "connected": false,
-      "mode": "local-ci-runner",
-      "endpoint": "Not configured (JENKINS_URL unset)",
-      "detail": "Using built-in pipeline executor; set JENKINS_URL & JENKINS_API_TOKEN to link Jenkins"
+      "status": "disconnected",
+      "mode": "jenkins-rest-api",
+      "endpoint": "http://localhost:8080",
+      "detail": "Endpoint returned non-Jenkins content (Jenkins at localhost:8080 is not reachable from this runtime)",
+      "error": "Expected Jenkins JSON API response"
     },
     "docker": {
-      "configured": false,
+      "configured": true,
       "connected": false,
-      "mode": "managed-containers",
-      "endpoint": "/var/run/docker.sock",
-      "detail": "Docker daemon socket unavailable in preview; running managed container engine"
+      "status": "disconnected",
+      "mode": "docker-http-api",
+      "endpoint": "npipe:// (Windows pipe)",
+      "detail": "Windows named pipe (npipe://) is only reachable locally on Windows; use an HTTPS DOCKER_HOST proxy for remote access"
     },
     "awsEc2": {
-      "configured": false,
+      "configured": true,
       "connected": false,
-      "mode": "managed-ec2-fleet",
-      "endpoint": "ec2.us-east-1.amazonaws.com",
-      "detail": "Set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY & AWS_REGION to query live EC2"
+      "status": "error",
+      "mode": "aws-ec2-sdk",
+      "endpoint": "ec2.ap-south-1.amazonaws.com",
+      "detail": "AWS EC2 check failed: Credential must have exactly 5 slash-delimited elements, e.g. keyid/date/region/service/term, got 'dont'",
+      "error": "Credential must have exactly 5 slash-delimited elements, e.g. keyid/date/region/service/term, got 'dont'"
     },
     "prometheus": {
-      "configured": false,
+      "configured": true,
       "connected": false,
-      "mode": "prom-client-os-metrics",
+      "status": "disconnected",
+      "mode": "prometheus-http-api",
       "endpoint": "http://localhost:9090",
-      "detail": "Exposing live /metrics via prom-client & host OS sensors"
+      "detail": "Prometheus server unreachable; local /metrics exporter remains active",
+      "error": "fetch failed"
     },
     "grafana": {
-      "configured": false,
+      "configured": true,
       "connected": false,
-      "mode": "built-in-charts",
+      "status": "disconnected",
+      "mode": "grafana-server",
       "endpoint": "http://localhost:3001",
-      "detail": "Built-in Grafana-style telemetry active; run docker compose up for Grafana UI"
+      "detail": "Grafana server unreachable; start docker compose up for Grafana UI",
+      "error": "fetch failed"
     },
-    "checkedAt": "2026-12-01T15:46:21.351Z"
+    "checkedAt": "2026-12-18T14:07:07.331Z"
   }
 }

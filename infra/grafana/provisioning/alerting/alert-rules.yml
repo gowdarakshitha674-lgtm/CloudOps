@@ -1,0 +1,147 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: CloudOps Production Alerts
+    folder: CloudOps
+    interval: 1m
+    rules:
+      - uid: cloudops-high-5xx
+        title: CloudOps High 5xx Error Rate
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: critical
+          service: cloudops
+        annotations:
+          summary: Elevated HTTP 5xx error rate detected on CloudOps API
+          description: 5xx rate exceeded 0.05 req/s over 5 minutes.
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(rate(cloudops_http_errors_total[5m]))
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.05]
+                  operator:
+                    type: and
+                  reducer:
+                    type: last
+
+      - uid: cloudops-high-cpu
+        title: CloudOps High Host CPU Utilization
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: critical
+          service: cloudops
+        annotations:
+          summary: Host CPU usage exceeded 85%
+          description: CloudOps host CPU utilization stayed above 85% for 2 minutes.
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: max(cloudops_host_cpu_percent)
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [85]
+                  operator:
+                    type: and
+                  reducer:
+                    type: last
+
+      - uid: cloudops-high-memory
+        title: CloudOps High Memory Utilization
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: warning
+          service: cloudops
+        annotations:
+          summary: Host memory usage exceeded 85%
+          description: CloudOps host RAM utilization stayed above 85% for 2 minutes.
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: max(cloudops_host_memory_percent)
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [85]
+                  operator:
+                    type: and
+                  reducer:
+                    type: last
+
+      - uid: cloudops-service-down
+        title: CloudOps Scrape Target Down
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: critical
+          service: cloudops
+        annotations:
+          summary: CloudOps Prometheus target is unreachable
+          description: Prometheus failed to scrape cloudops for more than 1 minute.
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 180
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: min(up{job="cloudops"})
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+                  operator:
+                    type: and
+                  reducer:
+                    type: last
