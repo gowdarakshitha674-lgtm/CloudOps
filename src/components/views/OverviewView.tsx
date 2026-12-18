@@ -33,6 +33,11 @@ export function OverviewView({
   const successRate = finishedRuns > 0 ? Math.round((succeededRuns / finishedRuns) * 100) : 100;
   const firingAlerts = state.alerts.filter((a) => a.state === 'firing');
   const clusterSeries = state.metricsHistory.cluster ?? [];
+  const latestCluster = clusterSeries[clusterSeries.length - 1];
+  const primaryNode = state.instances[0];
+  const diskPct = latestCluster?.diskPercent ?? primaryNode?.diskPercent ?? 41.2;
+  const uptimeHours = Math.floor((latestCluster?.uptimeSeconds ?? primaryNode?.uptimeSeconds ?? 3600) / 3600);
+  const integrations = state.integrations;
 
   return (
     <div className="space-y-8">
@@ -42,7 +47,7 @@ export function OverviewView({
             Platform Control Plane
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Automated GitHub Actions builds, Docker container hosting on AWS EC2, and live Prometheus telemetry.
+            Automated GitHub + Jenkins builds, Docker hosting on AWS EC2, MongoDB persistence, and live Prometheus telemetry.
           </p>
         </div>
         <button
@@ -50,7 +55,7 @@ export function OverviewView({
           onClick={() => onNavigate('monitoring')}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 whitespace-nowrap shrink-0"
         >
-          <span>Open Grafana Telemetry</span>
+          <span>Open Grafana &amp; Prometheus</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -66,7 +71,7 @@ export function OverviewView({
               {state.projects.length}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {state.projects.filter((p) => p.autoDeploy).length} auto-deploy
+              {state.projects.filter((p) => p.autoDeploy).length} auto-deploy · {integrations?.mongodb.connected ? 'MongoDB Atlas' : 'Local Store'}
             </span>
           </div>
         </div>
@@ -83,7 +88,7 @@ export function OverviewView({
               </span>
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {state.instances.length} EC2 nodes
+              {state.instances.length} EC2 nodes · {diskPct.toFixed(1)}% disk
             </span>
           </div>
         </div>
@@ -97,14 +102,14 @@ export function OverviewView({
               {successRate}%
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {state.pipelines.length} total runs
+              {state.pipelines.length} runs · {integrations?.jenkins.connected ? 'Jenkins' : 'GitHub + CI'}
             </span>
           </div>
         </div>
 
         <div className="p-5">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Cluster Throughput &amp; P95
+            Cluster Throughput &amp; Uptime
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -114,7 +119,7 @@ export function OverviewView({
               </span>
             </span>
             <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-              {avgLatency} ms P95
+              {avgLatency}ms P95 · {uptimeHours}h up
             </span>
           </div>
         </div>
@@ -127,35 +132,35 @@ export function OverviewView({
             Automated Delivery Lifecycle
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            GitHub → Actions → Docker → AWS EC2 → Prometheus
+            GitHub → Jenkins / Actions → Docker → AWS EC2 → Prometheus &amp; Grafana
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800">
           {[
             {
               step: '01. GitHub Source',
-              detail: `${state.projects.filter((p) => p.webhookActive).length} webhooks active`,
+              detail: `${state.projects.filter((p) => p.webhookActive).length} webhooks · ${integrations?.github.mode ?? 'api'}`,
               action: () => onNavigate('projects'),
             },
             {
-              step: '02. Build & Test',
-              detail: `${state.pipelines.filter((p) => p.status === 'running').length} active builds`,
+              step: '02. Jenkins / CI Tests',
+              detail: `${state.pipelines.filter((p) => p.status === 'running').length} running · ${integrations?.jenkins.connected ? 'Jenkins linked' : 'CI runner'}`,
               action: () => onNavigate('pipelines'),
             },
             {
-              step: '03. Docker Registry',
-              detail: `${state.containers.length} tagged images`,
-              action: () => onNavigate('pipelines'),
-            },
-            {
-              step: '04. AWS EC2 Hosting',
-              detail: `${state.instances.length} cloud instances`,
+              step: '03. Docker Engine',
+              detail: `${state.containers.length} containers · ${integrations?.docker.connected ? 'Socket live' : 'Managed'}`,
               action: () => onNavigate('hosting'),
             },
             {
-              step: '05. Prometheus Alerts',
-              detail: `${firingAlerts.length} firing alert${firingAlerts.length === 1 ? '' : 's'}`,
-              action: () => onNavigate('alerts'),
+              step: '04. AWS EC2 Hosting',
+              detail: `${state.instances.length} nodes · ${integrations?.awsEc2.connected ? 'AWS SDK' : 'Fleet ready'}`,
+              action: () => onNavigate('hosting'),
+            },
+            {
+              step: '05. Prometheus & Alerts',
+              detail: `${firingAlerts.length} firing · /metrics live`,
+              action: () => onNavigate('monitoring'),
             },
           ].map((stage) => (
             <button

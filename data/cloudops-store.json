@@ -18,11 +18,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 8080,
       "hostPort": 443,
-      "currentImageTag": "v2.14.3-a9c41e2",
-      "lastCommitSha": "a9c41e2",
-      "lastCommitMessage": "feat: tighten rate limiter sliding window cache",
+      "currentImageTag": "v1.0.158-e4d0b3b",
+      "lastCommitSha": "e4d0b3b",
+      "lastCommitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
       "lastCommitAuthor": "rakshitha.gowda",
-      "lastDeployedAt": "2026-11-30T13:04:55.336Z",
+      "lastDeployedAt": "2026-12-01T15:46:21.561Z",
       "status": "healthy",
       "liveUrl": "https://gateway.cloudops.internal"
     },
@@ -70,11 +70,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 80,
       "hostPort": 8081,
-      "currentImageTag": "v4.2.1-e31d98a",
-      "lastCommitSha": "e31d98a",
-      "lastCommitMessage": "perf: preload telemetry dashboard chunks",
-      "lastCommitAuthor": "daniel.park",
-      "lastDeployedAt": "2026-11-30T07:46:55.337Z",
+      "currentImageTag": "v1.0.159-1a3257a",
+      "lastCommitSha": "1a3257a",
+      "lastCommitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "lastCommitAuthor": "rakshitha.gowda",
+      "lastDeployedAt": "2026-12-01T15:46:21.563Z",
       "status": "healthy",
       "liveUrl": "https://portal.cloudops.internal"
     },
@@ -106,6 +106,895 @@
     }
   ],
   "pipelines": [
+    {
+      "id": "run-159",
+      "runNumber": 159,
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "githubRepo": "cloudops-org/customer-portal",
+      "branch": "main",
+      "commitSha": "1a3257a",
+      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "manual_rerun",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.159-1a3257a",
+      "imageSizeMb": 144,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:21.563Z",
+      "finishedAt": "2026-12-01T15:46:21.563Z",
+      "durationSec": 71,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 16,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/customer-portal@main",
+            "[git] Checking out SHA 1a3257a",
+            "[git] Verified commit 1a3257a on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled React 19 · NGINX Alpine artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 8,
+          "logs": [
+            "[test] Executing: npm run test:e2e:smoke",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.159-1a3257a",
+            "[docker] Built ghcr.io/cloudops-org/customer-portal:v1.0.159-1a3257a (144 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 16,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :8081",
+            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET / -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-158",
+      "runNumber": 158,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "e4d0b3b",
+      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "manual_rerun",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.158-e4d0b3b",
+      "imageSizeMb": 144,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:21.561Z",
+      "finishedAt": "2026-12-01T15:46:21.561Z",
+      "durationSec": 107,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 20,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA e4d0b3b",
+            "[git] Verified commit e4d0b3b on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 23,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 22,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 20,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.158-e4d0b3b",
+            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.158-e4d0b3b (144 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 22,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-157",
+      "runNumber": 157,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "708dc9f",
+      "commitMessage": "test: simulate failing unit test gate",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "failed",
+      "dockerImageTag": "v1.0.155-708dc9f",
+      "imageSizeMb": 193,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:21.483Z",
+      "finishedAt": "2026-12-01T15:46:21.484Z",
+      "durationSec": 37,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA 708dc9f",
+            "[git] Verified commit 708dc9f on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 11,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "failed",
+          "durationSec": 14,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] FAIL: AssertionError in integration/health.spec.ts (expected 200, received 503)",
+            "[ci] Pipeline halted. Docker image build & AWS EC2 rollout aborted to protect production."
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.155-708dc9f",
+            "[ci] Skipped due to upstream test failure."
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ci] Skipped due to upstream test failure."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-156",
+      "runNumber": 156,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "505119a",
+      "commitMessage": "test: verify webhook HMAC enforcement",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.154-505119a",
+      "imageSizeMb": 139,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:21.470Z",
+      "finishedAt": "2026-12-01T15:46:21.472Z",
+      "durationSec": 91,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 10,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA 505119a",
+            "[git] Verified commit 505119a on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 20,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 23,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.154-505119a",
+            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.154-505119a (139 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-155",
+      "runNumber": 155,
+      "projectId": "proj-mx4vdbhw",
+      "projectName": "Jest Smoke Service",
+      "githubRepo": "gowdarakshitha674-lgtm/CloudOps",
+      "branch": "main",
+      "commitSha": "9333560",
+      "commitMessage": "chore: initial CloudOps pipeline configuration",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.0-9333560",
+      "imageSizeMb": 138,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:21.428Z",
+      "finishedAt": "2026-12-01T15:46:21.430Z",
+      "durationSec": 83,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 17,
+          "logs": [
+            "[webhook] Received push event for gowdarakshitha674-lgtm/CloudOps@main",
+            "[git] Checking out SHA 9333560",
+            "[git] Verified commit 9333560 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 23,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 21,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 14,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.0-9333560",
+            "[docker] Built ghcr.io/gowdarakshitha674-lgtm/CloudOps:v1.0.0-9333560 (138 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 8,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :3010",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-154",
+      "runNumber": 154,
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "githubRepo": "cloudops-org/customer-portal",
+      "branch": "main",
+      "commitSha": "8fef620",
+      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "manual_rerun",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.154-8fef620",
+      "imageSizeMb": 144,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.234Z",
+      "finishedAt": "2026-12-01T15:46:11.234Z",
+      "durationSec": 78,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 23,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/customer-portal@main",
+            "[git] Checking out SHA 8fef620",
+            "[git] Verified commit 8fef620 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 14,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled React 19 · NGINX Alpine artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 13,
+          "logs": [
+            "[test] Executing: npm run test:e2e:smoke",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 9,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.154-8fef620",
+            "[docker] Built ghcr.io/cloudops-org/customer-portal:v1.0.154-8fef620 (144 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :8081",
+            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET / -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-153",
+      "runNumber": 153,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "5144d52",
+      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "manual_rerun",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.153-5144d52",
+      "imageSizeMb": 144,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.233Z",
+      "finishedAt": "2026-12-01T15:46:11.233Z",
+      "durationSec": 76,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 18,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA 5144d52",
+            "[git] Verified commit 5144d52 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 13,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 19,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 14,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.153-5144d52",
+            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.153-5144d52 (144 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ec2] Redeploying Docker container on prod-app-node-01 (54.198.42.118)",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-152",
+      "runNumber": 152,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "c0ffee1",
+      "commitMessage": "ci: Jenkins multi-stage pipeline build",
+      "triggeredBy": "jenkins-ci",
+      "triggerType": "jenkins_webhook",
+      "provider": "jenkins",
+      "jenkinsBuildNumber": 901,
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.152-c0ffee1",
+      "imageSizeMb": 148,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.200Z",
+      "finishedAt": "2026-12-01T15:46:21.497Z",
+      "durationSec": 60,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA c0ffee1",
+            "[Jenkinsfile] Stage Automated Tests passed (18/18)",
+            "[Jenkinsfile] Stage Automated Tests passed (18/18)"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[build] Executing: npm ci && npm run build"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[test] Executing: npm test -- --ci"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.152-c0ffee1"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 12,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-151",
+      "runNumber": 151,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "bb514d3",
+      "commitMessage": "test: simulate failing unit test gate",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "failed",
+      "dockerImageTag": "v2.14.5-bb514d3",
+      "imageSizeMb": 189,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.193Z",
+      "finishedAt": "2026-12-01T15:46:11.195Z",
+      "durationSec": 40,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 17,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA bb514d3",
+            "[git] Verified commit bb514d3 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 9,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "failed",
+          "durationSec": 14,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] FAIL: AssertionError in integration/health.spec.ts (expected 200, received 503)",
+            "[ci] Pipeline halted. Docker image build & AWS EC2 rollout aborted to protect production."
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.5-bb514d3",
+            "[ci] Skipped due to upstream test failure."
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "skipped",
+          "durationSec": null,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ci] Skipped due to upstream test failure."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-150",
+      "runNumber": 150,
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "githubRepo": "cloudops-org/edge-api-gateway",
+      "branch": "main",
+      "commitSha": "d2668c8",
+      "commitMessage": "test: verify webhook HMAC enforcement",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v2.14.4-d2668c8",
+      "imageSizeMb": 191,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.189Z",
+      "finishedAt": "2026-12-01T15:46:11.189Z",
+      "durationSec": 75,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 13,
+          "logs": [
+            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
+            "[git] Checking out SHA d2668c8",
+            "[git] Verified commit d2668c8 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 9,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 24,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 18,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.4-d2668c8",
+            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v2.14.4-d2668c8 (191 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 11,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :443",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-149",
+      "runNumber": 149,
+      "projectId": "proj-mx4vd3ky",
+      "projectName": "Jest Smoke Service",
+      "githubRepo": "gowdarakshitha674-lgtm/CloudOps",
+      "branch": "main",
+      "commitSha": "f6ddb76",
+      "commitMessage": "chore: initial CloudOps pipeline configuration",
+      "triggeredBy": "rakshitha.gowda",
+      "triggerType": "github_push",
+      "provider": "github-actions",
+      "status": "succeeded",
+      "dockerImageTag": "v1.0.0-f6ddb76",
+      "imageSizeMb": 138,
+      "cveCritical": 0,
+      "cveHigh": 0,
+      "startedAt": "2026-12-01T15:46:11.170Z",
+      "finishedAt": "2026-12-01T15:46:11.171Z",
+      "durationSec": 87,
+      "stages": [
+        {
+          "id": "stg-1",
+          "name": "GitHub Checkout & Webhook Verify",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 15,
+          "logs": [
+            "[webhook] Received push event for gowdarakshitha674-lgtm/CloudOps@main",
+            "[git] Checking out SHA f6ddb76",
+            "[git] Verified commit f6ddb76 on main"
+          ]
+        },
+        {
+          "id": "stg-2",
+          "name": "Build & Compile",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 22,
+          "logs": [
+            "[build] Executing: npm ci && npm run build",
+            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
+          ]
+        },
+        {
+          "id": "stg-3",
+          "name": "Automated Test Suite",
+          "runner": "ubuntu-latest",
+          "status": "passed",
+          "durationSec": 21,
+          "logs": [
+            "[test] Executing: npm test -- --ci",
+            "[test] All 42 automated unit & integration tests passed"
+          ]
+        },
+        {
+          "id": "stg-4",
+          "name": "Docker Image Build & Trivy Scan",
+          "runner": "buildx-amd64",
+          "status": "passed",
+          "durationSec": 16,
+          "logs": [
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.0-f6ddb76",
+            "[docker] Built ghcr.io/gowdarakshitha674-lgtm/CloudOps:v1.0.0-f6ddb76 (138 MB)",
+            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
+          ]
+        },
+        {
+          "id": "stg-5",
+          "name": "AWS EC2 Rolling Deploy",
+          "runner": "ec2-agent",
+          "status": "passed",
+          "durationSec": 13,
+          "logs": [
+            "[ec2] Preparing zero-downtime swap on port :3010",
+            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
+            "[health] GET /healthz -> 200 OK (14ms)"
+          ]
+        }
+      ]
+    },
     {
       "id": "run-148",
       "runNumber": 148,
@@ -189,7 +1078,8 @@
             "[nginx] Upstream switched cleanly with zero dropped requests"
           ]
         }
-      ]
+      ],
+      "provider": "github-actions"
     },
     {
       "id": "run-147",
@@ -266,7 +1156,8 @@
             "[health] GET /api/v1/health -> 200 OK"
           ]
         }
-      ]
+      ],
+      "provider": "github-actions"
     },
     {
       "id": "run-146",
@@ -339,7 +1230,8 @@
             "[ci] Skipped; active production container remains unchanged."
           ]
         }
-      ]
+      ],
+      "provider": "github-actions"
     }
   ],
   "instances": [
@@ -360,7 +1252,19 @@
       "memoryPercent": 41.6,
       "networkInMbps": 71,
       "networkOutMbps": 99.4,
-      "uptimeDays": 47
+      "uptimeDays": 47,
+      "diskPercent": 1,
+      "uptimeSeconds": 4060800,
+      "securityGroups": [
+        "cloudops-default-sg"
+      ],
+      "openPorts": [
+        22,
+        80,
+        443,
+        9100
+      ],
+      "source": "managed"
     },
     {
       "id": "ec2-prod-ap-south-1b",
@@ -379,7 +1283,19 @@
       "memoryPercent": 36.4,
       "networkInMbps": 43.3,
       "networkOutMbps": 61,
-      "uptimeDays": 31
+      "uptimeDays": 31,
+      "diskPercent": 42.5,
+      "uptimeSeconds": 2678400,
+      "securityGroups": [
+        "cloudops-default-sg"
+      ],
+      "openPorts": [
+        22,
+        80,
+        443,
+        9100
+      ],
+      "source": "managed"
     },
     {
       "id": "ec2-stg-eu-west-1a",
@@ -398,30 +1314,43 @@
       "memoryPercent": 37.3,
       "networkInMbps": 37.1,
       "networkOutMbps": 53.3,
-      "uptimeDays": 19
+      "uptimeDays": 19,
+      "diskPercent": 42.5,
+      "uptimeSeconds": 1641600,
+      "securityGroups": [
+        "cloudops-default-sg"
+      ],
+      "openPorts": [
+        22,
+        80,
+        443,
+        9100
+      ],
+      "source": "managed"
     }
   ],
   "containers": [
     {
       "id": "cnt-gateway",
-      "containerIdShort": "9f84b2c1d0a7",
+      "containerIdShort": "17c961fc4a07",
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v2.14.3-a9c41e2",
+      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v1.0.158-e4d0b3b",
       "status": "running",
       "replicas": 2,
       "desiredReplicas": 2,
       "hostPort": 443,
       "containerPort": 8080,
-      "cpuPercent": 21.4,
+      "cpuPercent": 18.4,
       "memoryMb": 403,
       "memoryLimitMb": 1024,
-      "requestsPerSec": 211,
-      "p95LatencyMs": 29,
-      "errorRatePercent": 0.18,
-      "startedAt": "2026-11-30T13:04:55.337Z"
+      "requestsPerSec": 110,
+      "p95LatencyMs": 28,
+      "errorRatePercent": 0.05,
+      "startedAt": "2026-12-01T15:46:21.562Z",
+      "source": "managed"
     },
     {
       "id": "cnt-billing",
@@ -442,16 +1371,17 @@
       "requestsPerSec": 214,
       "p95LatencyMs": 38,
       "errorRatePercent": 0.09,
-      "startedAt": "2026-11-30T10:46:55.337Z"
+      "startedAt": "2026-11-30T10:46:55.337Z",
+      "source": "managed"
     },
     {
       "id": "cnt-web",
-      "containerIdShort": "c701d9e2a4b6",
+      "containerIdShort": "ca2dab6ca659",
       "projectId": "proj-web",
       "projectName": "Customer Portal UI",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/customer-portal:v4.2.1-e31d98a",
+      "imageTag": "ghcr.io/cloudops-org/customer-portal:v1.0.159-1a3257a",
       "status": "running",
       "replicas": 1,
       "desiredReplicas": 1,
@@ -461,9 +1391,10 @@
       "memoryMb": 155,
       "memoryLimitMb": 512,
       "requestsPerSec": 203,
-      "p95LatencyMs": 30,
-      "errorRatePercent": 0.15,
-      "startedAt": "2026-11-30T07:46:55.337Z"
+      "p95LatencyMs": 28,
+      "errorRatePercent": 0.05,
+      "startedAt": "2026-12-01T15:46:21.563Z",
+      "source": "managed"
     },
     {
       "id": "cnt-indexer",
@@ -484,7 +1415,8 @@
       "requestsPerSec": 171,
       "p95LatencyMs": 149,
       "errorRatePercent": 1.1,
-      "startedAt": "2026-11-29T19:46:55.337Z"
+      "startedAt": "2026-11-29T19:46:55.337Z",
+      "source": "managed"
     }
   ],
   "metricsHistory": {
@@ -1699,6 +2631,174 @@
   },
   "deployments": [
     {
+      "id": "dep-81563",
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "versionTag": "v1.0.159-1a3257a",
+      "commitSha": "1a3257a",
+      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:21.563Z",
+      "durationSec": 71,
+      "canRollback": true
+    },
+    {
+      "id": "dep-81562",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.158-e4d0b3b",
+      "commitSha": "e4d0b3b",
+      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:21.562Z",
+      "durationSec": 107,
+      "canRollback": true
+    },
+    {
+      "id": "dep-81497",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.152-c0ffee1",
+      "commitSha": "c0ffee1",
+      "commitMessage": "ci: Jenkins multi-stage pipeline build",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "jenkins-ci",
+      "deployedAt": "2026-12-01T15:46:21.497Z",
+      "durationSec": 60,
+      "canRollback": true
+    },
+    {
+      "id": "dep-81484",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.155-708dc9f",
+      "commitSha": "708dc9f",
+      "commitMessage": "test: simulate failing unit test gate",
+      "instanceName": "prod-app-node-01",
+      "status": "failed",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:21.484Z",
+      "durationSec": 37,
+      "canRollback": false
+    },
+    {
+      "id": "dep-81472",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.154-505119a",
+      "commitSha": "505119a",
+      "commitMessage": "test: verify webhook HMAC enforcement",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:21.472Z",
+      "durationSec": 91,
+      "canRollback": true
+    },
+    {
+      "id": "dep-81430",
+      "projectId": "proj-mx4vdbhw",
+      "projectName": "Jest Smoke Service",
+      "versionTag": "v1.0.0-9333560",
+      "commitSha": "9333560",
+      "commitMessage": "chore: initial CloudOps pipeline configuration",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:21.430Z",
+      "durationSec": 83,
+      "canRollback": true
+    },
+    {
+      "id": "dep-71234",
+      "projectId": "proj-web",
+      "projectName": "Customer Portal UI",
+      "versionTag": "v1.0.154-8fef620",
+      "commitSha": "8fef620",
+      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:11.234Z",
+      "durationSec": 78,
+      "canRollback": true
+    },
+    {
+      "id": "dep-71233",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.153-5144d52",
+      "commitSha": "5144d52",
+      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:11.233Z",
+      "durationSec": 76,
+      "canRollback": true
+    },
+    {
+      "id": "dep-71200",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v1.0.152-c0ffee1",
+      "commitSha": "c0ffee1",
+      "commitMessage": "ci: Jenkins multi-stage pipeline build",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "jenkins-ci",
+      "deployedAt": "2026-12-01T15:46:11.200Z",
+      "durationSec": 60,
+      "canRollback": true
+    },
+    {
+      "id": "dep-71195",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.5-bb514d3",
+      "commitSha": "bb514d3",
+      "commitMessage": "test: simulate failing unit test gate",
+      "instanceName": "prod-app-node-01",
+      "status": "failed",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:11.195Z",
+      "durationSec": 40,
+      "canRollback": false
+    },
+    {
+      "id": "dep-71189",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.4-d2668c8",
+      "commitSha": "d2668c8",
+      "commitMessage": "test: verify webhook HMAC enforcement",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:11.189Z",
+      "durationSec": 75,
+      "canRollback": true
+    },
+    {
+      "id": "dep-71171",
+      "projectId": "proj-mx4vd3ky",
+      "projectName": "Jest Smoke Service",
+      "versionTag": "v1.0.0-f6ddb76",
+      "commitSha": "f6ddb76",
+      "commitMessage": "chore: initial CloudOps pipeline configuration",
+      "instanceName": "prod-app-node-01",
+      "status": "succeeded",
+      "deployedBy": "rakshitha.gowda",
+      "deployedAt": "2026-12-01T15:46:11.171Z",
+      "durationSec": 87,
+      "canRollback": true
+    },
+    {
       "id": "dep-501",
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
@@ -1770,6 +2870,32 @@
     }
   ],
   "alerts": [
+    {
+      "id": "alt-1484",
+      "ruleId": "ci-test-fail",
+      "ruleName": "CI/CD Automated Test Failure",
+      "severity": "critical",
+      "state": "firing",
+      "target": "Edge API Gateway · 708dc9f",
+      "metricQuery": "github_actions_run_status{repo=\"cloudops-org/edge-api-gateway\"}",
+      "currentValue": "FAILED",
+      "threshold": "PASS",
+      "summary": "Build #157 failed automated tests; production container kept on v1.0.154-505119a.",
+      "triggeredAt": "2026-12-01T15:46:21.484Z"
+    },
+    {
+      "id": "alt-1195",
+      "ruleId": "ci-test-fail",
+      "ruleName": "CI/CD Automated Test Failure",
+      "severity": "critical",
+      "state": "firing",
+      "target": "Edge API Gateway · bb514d3",
+      "metricQuery": "github_actions_run_status{repo=\"cloudops-org/edge-api-gateway\"}",
+      "currentValue": "FAILED",
+      "threshold": "PASS",
+      "summary": "Build #151 failed automated tests; production container kept on v2.14.4-d2668c8.",
+      "triggeredAt": "2026-12-01T15:46:11.195Z"
+    },
     {
       "id": "alt-302",
       "ruleId": "rule-lat",
@@ -1904,14 +3030,83 @@
       "status": "active"
     }
   ],
-  "lastUpdated": "2026-11-30T13:50:34.111Z",
+  "lastUpdated": "2026-12-01T15:46:21.591Z",
   "notificationPreferences": {
     "recipientEmail": "gowdarakshitha674@gmail.com",
     "deploymentFailures": true,
     "highSeverityAlerts": true,
     "newMemberInvites": true,
     "deploymentSuccesses": false,
-    "updatedAt": "2026-11-30T13:50:34.111Z"
+    "updatedAt": "2026-12-01T15:46:21.591Z"
   },
-  "notificationLogs": []
+  "notificationLogs": [
+    {
+      "id": "ntf-81484",
+      "eventType": "deployment_failure",
+      "recipientEmail": "gowdarakshitha674@gmail.com",
+      "subject": "[CloudOps] Build #157 failed on Edge API Gateway (708dc9f)",
+      "sentAt": "2026-12-01T15:46:21.484Z",
+      "status": "delivered"
+    },
+    {
+      "id": "ntf-71195",
+      "eventType": "deployment_failure",
+      "recipientEmail": "gowdarakshitha674@gmail.com",
+      "subject": "[CloudOps] Build #151 failed on Edge API Gateway (bb514d3)",
+      "sentAt": "2026-12-01T15:46:11.195Z",
+      "status": "delivered"
+    }
+  ],
+  "integrations": {
+    "mongodb": {
+      "configured": false,
+      "connected": false,
+      "mode": "memory-fallback",
+      "endpoint": "Not configured (MONGODB_URI unset)",
+      "detail": "Using in-memory fallback until MONGODB_URI is set"
+    },
+    "github": {
+      "configured": false,
+      "connected": true,
+      "mode": "public-api+webhooks",
+      "endpoint": "https://api.github.com",
+      "detail": "Public GitHub API active; set GITHUB_WEBHOOK_SECRET for signed hooks"
+    },
+    "jenkins": {
+      "configured": false,
+      "connected": false,
+      "mode": "local-ci-runner",
+      "endpoint": "Not configured (JENKINS_URL unset)",
+      "detail": "Using built-in pipeline executor; set JENKINS_URL & JENKINS_API_TOKEN to link Jenkins"
+    },
+    "docker": {
+      "configured": false,
+      "connected": false,
+      "mode": "managed-containers",
+      "endpoint": "/var/run/docker.sock",
+      "detail": "Docker daemon socket unavailable in preview; running managed container engine"
+    },
+    "awsEc2": {
+      "configured": false,
+      "connected": false,
+      "mode": "managed-ec2-fleet",
+      "endpoint": "ec2.us-east-1.amazonaws.com",
+      "detail": "Set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY & AWS_REGION to query live EC2"
+    },
+    "prometheus": {
+      "configured": false,
+      "connected": false,
+      "mode": "prom-client-os-metrics",
+      "endpoint": "http://localhost:9090",
+      "detail": "Exposing live /metrics via prom-client & host OS sensors"
+    },
+    "grafana": {
+      "configured": false,
+      "connected": false,
+      "mode": "built-in-charts",
+      "endpoint": "http://localhost:3001",
+      "detail": "Built-in Grafana-style telemetry active; run docker compose up for Grafana UI"
+    },
+    "checkedAt": "2026-12-01T15:46:21.351Z"
+  }
 }

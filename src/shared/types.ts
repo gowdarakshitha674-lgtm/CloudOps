@@ -31,6 +31,7 @@ export interface Project {
   lastDeployedAt: string;
   status: ProjectStatus;
   liveUrl: string;
+  jenkinsJobName?: string;
 }
 
 export interface PipelineStage {
@@ -52,7 +53,10 @@ export interface PipelineRun {
   commitSha: string;
   commitMessage: string;
   triggeredBy: string;
-  triggerType: 'github_push' | 'manual_rerun' | 'rollback';
+  triggerType: 'github_push' | 'manual_rerun' | 'rollback' | 'jenkins_webhook';
+  provider: 'jenkins' | 'github-actions' | 'local';
+  jenkinsBuildNumber?: number;
+  jenkinsUrl?: string;
   status: PipelineStatus;
   dockerImageTag: string;
   imageSizeMb: number;
@@ -79,9 +83,14 @@ export interface Ec2Instance {
   state: 'running' | 'stopped';
   cpuPercent: number;
   memoryPercent: number;
+  diskPercent: number;
   networkInMbps: number;
   networkOutMbps: number;
   uptimeDays: number;
+  uptimeSeconds: number;
+  securityGroups: string[];
+  openPorts: number[];
+  source: 'aws-sdk' | 'managed';
 }
 
 export interface DockerContainer {
@@ -104,6 +113,7 @@ export interface DockerContainer {
   p95LatencyMs: number;
   errorRatePercent: number;
   startedAt: string;
+  source: 'docker-engine' | 'managed';
   stressUntil?: number;
 }
 
@@ -112,10 +122,12 @@ export interface MetricPoint {
   label: string;
   cpuPercent: number;
   memoryPercent: number;
+  diskPercent: number;
   requestsPerSec: number;
   p95LatencyMs: number;
   errorRatePercent: number;
   networkMbps: number;
+  uptimeSeconds: number;
 }
 
 export interface DeploymentRecord {
@@ -191,6 +203,25 @@ export interface NotificationLogEntry {
   status: 'queued' | 'delivered';
 }
 
+export interface IntegrationDetail {
+  configured: boolean;
+  connected: boolean;
+  mode: string;
+  endpoint: string;
+  detail: string;
+}
+
+export interface IntegrationSummary {
+  mongodb: IntegrationDetail;
+  github: IntegrationDetail;
+  jenkins: IntegrationDetail;
+  docker: IntegrationDetail;
+  awsEc2: IntegrationDetail;
+  prometheus: IntegrationDetail;
+  grafana: IntegrationDetail;
+  checkedAt: string;
+}
+
 export interface CloudOpsState {
   projects: Project[];
   pipelines: PipelineRun[];
@@ -203,5 +234,6 @@ export interface CloudOpsState {
   team: TeamMember[];
   notificationPreferences: EmailNotificationPreferences;
   notificationLogs: NotificationLogEntry[];
+  integrations: IntegrationSummary;
   lastUpdated: string;
 }

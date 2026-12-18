@@ -1,7 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { ExternalLink, GitCommitHorizontal, Plus, Search, Trash2, Webhook, X } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GitCommitHorizontal, Plus, RefreshCw, Search, Trash2, Webhook, X } from 'lucide-react';
 import type { Ec2Instance, Project } from '../../shared/types';
 import { StatusText } from '../StatusText';
+
+export interface GitHubRepoLookupResult {
+  fullName: string;
+  defaultBranch: string;
+  description: string | null;
+  isPrivate: boolean;
+  stars: number;
+  pushedAt: string;
+  htmlUrl: string;
+  recentCommits: Array<{
+    sha: string;
+    message: string;
+    author: string;
+    date: string;
+  }>;
+}
 
 interface ProjectsReposViewProps {
   projects: Project[];
@@ -21,6 +37,7 @@ interface ProjectsReposViewProps {
   onToggleAutoDeploy: (projectId: string, autoDeploy: boolean) => Promise<void>;
   onDeleteProject: (projectId: string) => Promise<void>;
   onOpenPushModal: (projectId: string) => void;
+  onFetchGithubRepo: (ownerRepo: string) => Promise<GitHubRepoLookupResult>;
 }
 
 export function ProjectsReposView({
@@ -30,6 +47,7 @@ export function ProjectsReposView({
   onToggleAutoDeploy,
   onDeleteProject,
   onOpenPushModal,
+  onFetchGithubRepo,
 }: ProjectsReposViewProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'healthy' | 'degraded' | 'building'>('all');
@@ -51,6 +69,34 @@ export function ProjectsReposView({
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingRepo, setVerifyingRepo] = useState(false);
+  const [verifiedRepoInfo, setVerifiedRepoInfo] = useState<GitHubRepoLookupResult | null>(null);
+
+  const handleVerifyRepo = async () => {
+    setFormError('');
+    setVerifiedRepoInfo(null);
+    if (!githubRepo.trim()) {
+      setFormError('Enter a repository formatted as owner/repo before verifying.');
+      return;
+    }
+    setVerifyingRepo(true);
+    try {
+      const info = await onFetchGithubRepo(githubRepo.trim());
+      setVerifiedRepoInfo(info);
+      setBranch(info.defaultBranch || 'main');
+      if (!description.trim() && info.description) {
+        setDescription(info.description);
+      }
+      if (!name.trim()) {
+        const repoPart = info.fullName.split('/')[1] || '';
+        setName(repoPart.replace(/[-_]+/g, ' '));
+      }
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to fetch GitHub repository.');
+    } finally {
+      setVerifyingRepo(false);
+    }
+  };
 
   const filtered = projects.filter((p) => {
     const matchesSearch =
@@ -360,16 +406,40 @@ export function ProjectsReposView({
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     GitHub Repository (owner/repo)
                   </label>
-                  <input
-                    type="text"
-                    value={githubRepo}
-                    onChange={(e) => setGithubRepo(e.target.value)}
-                    placeholder="cloudops-org/notification-worker"
-                    required
-                    className="w-full px-3 py-2 text-sm font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-sky-600"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={githubRepo}
+                      onChange={(e) => setGithubRepo(e.target.value)}
+                      placeholder="gowdarakshitha674-lgtm/CloudOps"
+                      required
+                      className="flex-1 min-w-0 px-3 py-2 text-sm font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-sky-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyRepo}
+                      disabled={verifyingRepo}
+                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${verifyingRepo ? 'animate-spin' : ''}`} />
+                      <span>Verify</span>
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {verifiedRepoInfo && (
+                <div className="p-3 rounded-md bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span className="truncate font-mono">
+                      {verifiedRepoInfo.fullName} · branch {verifiedRepoInfo.defaultBranch} ·{' '}
+                      {verifiedRepoInfo.recentCommits[0]?.sha ?? 'verified'}
+                    </span>
+                  </div>
+                  <span className="font-mono shrink-0">{verifiedRepoInfo.stars} ★</span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>

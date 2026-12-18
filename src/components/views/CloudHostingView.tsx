@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Flame, Play, RotateCw, Server, Square } from 'lucide-react';
+import { Flame, Play, RefreshCw, Rocket, RotateCw, Server, Square } from 'lucide-react';
 import type { DockerContainer, Ec2Instance } from '../../shared/types';
 import { StatusText } from '../StatusText';
 
@@ -10,14 +10,20 @@ interface CloudHostingViewProps {
     containerId: string,
     action: 'start' | 'stop' | 'restart' | 'scale_up' | 'scale_down' | 'stress'
   ) => Promise<void>;
+  onRedeployInstance: (instanceId: string) => Promise<void>;
+  onSyncIntegrations: () => Promise<void>;
 }
 
 export function CloudHostingView({
   instances,
   containers,
   onContainerAction,
+  onRedeployInstance,
+  onSyncIntegrations,
 }: CloudHostingViewProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [redeployingId, setRedeployingId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [instanceFilter, setInstanceFilter] = useState<string>('all');
 
   const handleAction = async (
@@ -32,19 +38,48 @@ export function CloudHostingView({
     }
   };
 
+  const handleRedeploy = async (instanceId: string) => {
+    setRedeployingId(instanceId);
+    try {
+      await onRedeployInstance(instanceId);
+    } finally {
+      setRedeployingId(null);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await onSyncIntegrations();
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const filteredContainers = containers.filter(
     (c) => instanceFilter === 'all' || c.instanceId === instanceFilter
   );
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          AWS EC2 &amp; Docker Container Hosting
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Manage cloud compute nodes, scale Docker container replicas, restart services, or inject load to verify alerts.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            AWS EC2 &amp; Docker Container Hosting
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Inspect EC2 compute nodes, security groups &amp; ports, redeploy services, or control Docker containers.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSync}
+          disabled={syncing}
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 self-start"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+          <span>{syncing ? 'Syncing Docker & EC2...' : 'Sync Docker & EC2'}</span>
+        </button>
       </div>
 
       {/* AWS EC2 Instances Grid */}
@@ -67,7 +102,7 @@ export function CloudHostingView({
                     </h3>
                   </div>
                   <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">
-                    {inst.instanceType} · {inst.availabilityZone}
+                    {inst.instanceType} · {inst.availabilityZone} · {inst.source === 'aws-sdk' ? 'AWS SDK' : 'Managed'}
                   </p>
                 </div>
                 <StatusText status={inst.state} />
@@ -93,14 +128,24 @@ export function CloudHostingView({
                   </div>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400">Runtime</span>
+                  <span className="text-slate-500 dark:text-slate-400">Uptime &amp; Runtime</span>
                   <div className="font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
-                    Docker {inst.dockerVersion}
+                    {inst.uptimeDays}d · Docker {inst.dockerVersion}
                   </div>
                 </div>
               </div>
 
-              {/* CPU & Memory utilization bars */}
+              <div className="text-xs pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-slate-500 dark:text-slate-400">Security Groups &amp; Open Ports</div>
+                <div className="font-mono text-slate-700 dark:text-slate-300 truncate">
+                  {inst.securityGroups.join(', ')}
+                </div>
+                <div className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  Ports: {inst.openPorts.join(', ')}
+                </div>
+              </div>
+
+              {/* CPU, Memory & Disk utilization bars */}
               <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <div>
                   <div className="flex justify-between text-xs mb-1">
@@ -138,6 +183,34 @@ export function CloudHostingView({
                     />
                   </div>
                 </div>
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-slate-500 dark:text-slate-400">Disk Utilization</span>
+                    <span className="font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
+                      {inst.diskPercent.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${
+                        inst.diskPercent >= 85 ? 'bg-amber-600' : 'bg-slate-600 dark:bg-slate-400'
+                      }`}
+                      style={{ width: `${Math.min(100, inst.diskPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                <button
+                  type="button"
+                  disabled={redeployingId === inst.id}
+                  onClick={() => handleRedeploy(inst.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800 rounded-md hover:bg-sky-50 dark:hover:bg-sky-950/40 disabled:opacity-50"
+                >
+                  <Rocket className="h-3.5 w-3.5" />
+                  <span>{redeployingId === inst.id ? 'Redeploying...' : 'Redeploy EC2'}</span>
+                </button>
               </div>
             </div>
           ))}
@@ -207,7 +280,7 @@ export function CloudHostingView({
                           {cnt.projectName}
                         </div>
                         <div className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5 max-w-xs truncate">
-                          {cnt.containerIdShort} · {cnt.imageTag}
+                          {cnt.containerIdShort} · {cnt.source === 'docker-engine' ? 'Docker Engine' : 'Managed'} · {cnt.imageTag}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-xs font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">

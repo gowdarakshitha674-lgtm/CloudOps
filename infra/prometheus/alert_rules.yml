@@ -1,0 +1,38 @@
+groups:
+  - name: cloudops-infrastructure-alerts
+    rules:
+      - alert: HighEc2CpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High CPU utilization detected on {{ $labels.instance }}"
+          description: "CPU usage has exceeded 85% for more than 2 minutes."
+
+      - alert: HighMemoryUtilization
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High RAM usage on {{ $labels.instance }}"
+          description: "Available memory has dropped below 15%."
+
+      - alert: DiskSpaceLow
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root disk utilization above 85% on {{ $labels.instance }}"
+          description: "Disk usage has exceeded 85% capacity."
+
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.instance }} is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.job }} for 1 minute."

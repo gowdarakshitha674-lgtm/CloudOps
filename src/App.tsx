@@ -9,7 +9,7 @@ import { Sidebar, type NavSection } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { SimulatePushModal } from './components/SimulatePushModal';
 import { OverviewView } from './components/views/OverviewView';
-import { ProjectsReposView } from './components/views/ProjectsReposView';
+import { ProjectsReposView, type GitHubRepoLookupResult } from './components/views/ProjectsReposView';
 import { PipelinesView } from './components/views/PipelinesView';
 import { CloudHostingView } from './components/views/CloudHostingView';
 import { MonitoringView } from './components/views/MonitoringView';
@@ -266,6 +266,46 @@ export default function App() {
     await refreshState();
   };
 
+  const handleFetchGithubRepo = async (ownerRepo: string): Promise<GitHubRepoLookupResult> => {
+    return apiJson<GitHubRepoLookupResult>(
+      `/api/github/repo?repo=${encodeURIComponent(ownerRepo)}`
+    );
+  };
+
+  const handleRefreshPipelineLogs = async (runId: string) => {
+    return apiJson<{
+      provider: string;
+      jenkinsBuildNumber: number | null;
+      jenkinsUrl: string | null;
+      liveFromJenkins: boolean;
+      logs: string[];
+    }>(`/api/pipelines/${runId}/logs`);
+  };
+
+  const handleRedeployInstance = async (instanceId: string) => {
+    const res = await apiJson<{ pipelines: Array<{ id: string }> }>(
+      `/api/instances/${instanceId}/redeploy`,
+      { method: 'POST' }
+    );
+    await refreshState();
+    if (res.pipelines[0]?.id) {
+      setSelectedRunId(res.pipelines[0].id);
+      setActiveSection('pipelines');
+    }
+  };
+
+  const handleSyncIntegrations = async () => {
+    await apiJson('/api/integrations/sync', { method: 'POST' });
+    await refreshState();
+  };
+
+  const handleRunPromqlQuery = async (expr: string) => {
+    return apiJson<{
+      source: 'prometheus' | 'local-metrics';
+      results: Array<{ metric: string; value: string }>;
+    }>(`/api/prometheus/query?expr=${encodeURIComponent(expr)}`);
+  };
+
   const firingAlertCount = state?.alerts.filter((a) => a.state === 'firing').length ?? 0;
   const runningPipelineCount = state?.pipelines.filter((p) => p.status === 'running').length ?? 0;
   const currentOwner = state?.team.find((m) => m.role === 'Owner') ?? state?.team[0];
@@ -347,6 +387,7 @@ export default function App() {
                     setPushProjectId(projectId);
                     setPushModalOpen(true);
                   }}
+                  onFetchGithubRepo={handleFetchGithubRepo}
                 />
               )}
 
@@ -356,6 +397,7 @@ export default function App() {
                   selectedRunId={selectedRunId}
                   onSelectRun={setSelectedRunId}
                   onRetryPipeline={handleRetryPipeline}
+                  onRefreshPipelineLogs={handleRefreshPipelineLogs}
                 />
               )}
 
@@ -364,6 +406,8 @@ export default function App() {
                   instances={state.instances}
                   containers={state.containers}
                   onContainerAction={handleContainerAction}
+                  onRedeployInstance={handleRedeployInstance}
+                  onSyncIntegrations={handleSyncIntegrations}
                 />
               )}
 
@@ -372,6 +416,7 @@ export default function App() {
                   state={state}
                   streamPaused={streamPaused}
                   onToggleStreamPause={() => setStreamPaused((prev) => !prev)}
+                  onRunPromqlQuery={handleRunPromqlQuery}
                 />
               )}
 
@@ -393,10 +438,12 @@ export default function App() {
                   team={state.team}
                   notificationPreferences={state.notificationPreferences}
                   notificationLogs={state.notificationLogs}
+                  integrations={state.integrations}
                   onInviteMember={handleInviteMember}
                   onUpdateRole={handleUpdateRole}
                   onRemoveMember={handleRemoveMember}
                   onUpdateNotifications={handleUpdateNotifications}
+                  onSyncIntegrations={handleSyncIntegrations}
                 />
               )}
 

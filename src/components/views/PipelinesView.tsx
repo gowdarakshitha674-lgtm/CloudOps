@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, CheckCircle2, Loader2, MinusCircle, RotateCw, Terminal, XCircle } from 'lucide-react';
+import { Box, CheckCircle2, ExternalLink, Loader2, MinusCircle, RefreshCw, RotateCw, Terminal, XCircle } from 'lucide-react';
 import type { PipelineRun, StageStatus } from '../../shared/types';
 import { StatusText } from '../StatusText';
 
@@ -8,6 +8,13 @@ interface PipelinesViewProps {
   selectedRunId: string | null;
   onSelectRun: (runId: string) => void;
   onRetryPipeline: (runId: string) => Promise<void>;
+  onRefreshPipelineLogs: (runId: string) => Promise<{
+    provider: string;
+    jenkinsBuildNumber: number | null;
+    jenkinsUrl: string | null;
+    liveFromJenkins: boolean;
+    logs: string[];
+  }>;
 }
 
 function StageIcon({ status }: { status: StageStatus }) {
@@ -28,10 +35,14 @@ export function PipelinesView({
   selectedRunId,
   onSelectRun,
   onRetryPipeline,
+  onRefreshPipelineLogs,
 }: PipelinesViewProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'succeeded' | 'failed'>('all');
   const [selectedStageIdx, setSelectedStageIdx] = useState<number | 'all'>('all');
   const [retrying, setRetrying] = useState(false);
+  const [refreshingLogs, setRefreshingLogs] = useState(false);
+  const [externalLogs, setExternalLogs] = useState<string[] | null>(null);
+  const [liveJenkinsMode, setLiveJenkinsMode] = useState(false);
 
   const filtered = pipelines.filter(
     (p) => statusFilter === 'all' || p.status === statusFilter
@@ -42,6 +53,8 @@ export function PipelinesView({
 
   useEffect(() => {
     setSelectedStageIdx('all');
+    setExternalLogs(null);
+    setLiveJenkinsMode(false);
   }, [activeRun?.id]);
 
   const handleRetry = async () => {
@@ -51,6 +64,18 @@ export function PipelinesView({
       await onRetryPipeline(activeRun.id);
     } finally {
       setRetrying(false);
+    }
+  };
+
+  const handleRefreshLogs = async () => {
+    if (!activeRun) return;
+    setRefreshingLogs(true);
+    try {
+      const resp = await onRefreshPipelineLogs(activeRun.id);
+      setExternalLogs(resp.logs);
+      setLiveJenkinsMode(resp.liveFromJenkins);
+    } finally {
+      setRefreshingLogs(false);
     }
   };
 
@@ -156,21 +181,46 @@ export function PipelinesView({
                     <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
                       {activeRun.commitMessage}
                     </p>
-                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-2 tabular-nums">
-                      {activeRun.githubRepo} · {activeRun.branch} · {activeRun.commitSha} · triggered by{' '}
-                      {activeRun.triggeredBy}
+                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-2 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>
+                        {activeRun.provider === 'jenkins' ? 'Jenkins CI' : 'GitHub Actions'}
+                        {activeRun.jenkinsBuildNumber ? ` #${activeRun.jenkinsBuildNumber}` : ''}
+                      </span>
+                      <span>· {activeRun.githubRepo} · {activeRun.branch} · {activeRun.commitSha} · {activeRun.triggeredBy}</span>
+                      {activeRun.jenkinsUrl && (
+                        <a
+                          href={activeRun.jenkinsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 hover:underline"
+                        >
+                          <span>Jenkins Build</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleRetry}
-                    disabled={retrying || activeRun.status === 'running'}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" />
-                    <span>{retrying ? 'Re-running...' : 'Re-run Pipeline'}</span>
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleRefreshLogs}
+                      disabled={refreshingLogs}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${refreshingLogs ? 'animate-spin' : ''}`} />
+                      <span>Refresh Logs</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRetry}
+                      disabled={retrying || activeRun.status === 'running'}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      <span>{retrying ? 'Re-running...' : 'Re-run Pipeline'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* 5-Stage Stepper */}
@@ -250,23 +300,41 @@ export function PipelinesView({
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
                     <Terminal className="h-4 w-4 text-slate-400" />
                     <span>
-                      {selectedStageIdx === 'all'
+                      {externalLogs && selectedStageIdx === 'all'
+                        ? liveJenkinsMode
+                          ? 'Live Jenkins Console Output'
+                          : 'Synced Pipeline Console Output'
+                        : selectedStageIdx === 'all'
                         ? 'Full Workflow Log Output'
                         : `Stage: ${activeRun.stages[selectedStageIdx]?.name}`}
                     </span>
                   </div>
-                  {selectedStageIdx !== 'all' && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedStageIdx('all')}
-                      className="text-xs text-sky-400 hover:text-sky-300"
-                    >
-                      Show All Stages
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {externalLogs && (
+                      <button
+                        type="button"
+                        onClick={() => setExternalLogs(null)}
+                        className="text-xs text-slate-400 hover:text-slate-200"
+                      >
+                        Stage View
+                      </button>
+                    )}
+                    {selectedStageIdx !== 'all' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStageIdx('all')}
+                        className="text-xs text-sky-400 hover:text-sky-300"
+                      >
+                        Show All Stages
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="p-4 font-mono text-xs text-slate-200 space-y-1.5 max-h-80 overflow-y-auto">
-                  {visibleLogs.map((entry, idx) => (
+                  {(externalLogs && selectedStageIdx === 'all'
+                    ? externalLogs.map((line) => ({ stageName: 'console', line }))
+                    : visibleLogs
+                  ).map((entry, idx) => (
                     <div key={idx} className="flex gap-3 leading-relaxed">
                       <span className="text-slate-600 select-none w-7 text-right shrink-0 tabular-nums">
                         {idx + 1}

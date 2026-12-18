@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Mail, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
+import { CheckCircle2, Mail, PlugZap, RefreshCw, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
 import type {
   EmailNotificationPreferences,
+  IntegrationSummary,
   NotificationLogEntry,
   TeamMember,
   TeamRole,
@@ -12,6 +13,7 @@ interface TeamAccessViewProps {
   team: TeamMember[];
   notificationPreferences: EmailNotificationPreferences;
   notificationLogs: NotificationLogEntry[];
+  integrations: IntegrationSummary;
   onInviteMember: (payload: {
     name: string;
     email: string;
@@ -24,6 +26,7 @@ interface TeamAccessViewProps {
   onUpdateNotifications: (
     patch: Partial<Omit<EmailNotificationPreferences, 'updatedAt'>>
   ) => Promise<void>;
+  onSyncIntegrations: () => Promise<void>;
 }
 
 const ROLES: TeamRole[] = ['Owner', 'DevOps Engineer', 'Developer', 'Viewer'];
@@ -91,10 +94,12 @@ export function TeamAccessView({
   team,
   notificationPreferences,
   notificationLogs,
+  integrations,
   onInviteMember,
   onUpdateRole,
   onRemoveMember,
   onUpdateNotifications,
+  onSyncIntegrations,
 }: TeamAccessViewProps) {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [name, setName] = useState('');
@@ -111,6 +116,7 @@ export function TeamAccessView({
   const [notifFeedback, setNotifFeedback] = useState<string | null>(null);
   const [notifError, setNotifError] = useState<string | null>(null);
   const [busyToggleKey, setBusyToggleKey] = useState<string | null>(null);
+  const [syncingIntegrations, setSyncingIntegrations] = useState(false);
 
   useEffect(() => {
     setRecipientEmail(notificationPreferences.recipientEmail);
@@ -423,6 +429,77 @@ export function TeamAccessView({
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* DevOps Integrations & Persistence Status */}
+      <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <PlugZap className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                DevOps Integrations &amp; Persistence Health
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Server-configured connectors via environment secrets (.env / Vercel / EC2 host). Last checked {new Date(integrations.checkedAt).toLocaleTimeString()}.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={syncingIntegrations}
+            onClick={async () => {
+              setSyncingIntegrations(true);
+              try {
+                await onSyncIntegrations();
+              } finally {
+                setSyncingIntegrations(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncingIntegrations ? 'animate-spin' : ''}`} />
+            <span>{syncingIntegrations ? 'Probing...' : 'Test & Sync Connectors'}</span>
+          </button>
+        </div>
+
+        <div className="divide-y divide-slate-200 dark:divide-slate-800">
+          {[
+            { label: 'MongoDB Atlas', item: integrations.mongodb },
+            { label: 'GitHub API & Webhooks', item: integrations.github },
+            { label: 'Jenkins CI/CD Server', item: integrations.jenkins },
+            { label: 'Docker Engine', item: integrations.docker },
+            { label: 'AWS EC2 Compute', item: integrations.awsEc2 },
+            { label: 'Prometheus Metrics', item: integrations.prometheus },
+            { label: 'Grafana Dashboards', item: integrations.grafana },
+          ].map(({ label, item }) => (
+            <div
+              key={label}
+              className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                    {label}
+                  </span>
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    {item.mode}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                  {item.endpoint} · {item.detail}
+                </div>
+              </div>
+              <div className="shrink-0">
+                <StatusText
+                  status={item.connected ? 'active' : item.configured ? 'warning' : 'stopped'}
+                  label={item.connected ? 'Connected' : item.configured ? 'Configured' : 'Fallback Mode'}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
