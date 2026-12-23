@@ -2493,7 +2493,11 @@ export function createCloudOpsApiApp(options: CreateCloudOpsApiOptions = {}): ex
     }
     const action = req.body?.action;
     const project = state.projects.find((p) => p.id === container.projectId);
-    if (!skipExternalSync && process.env.DOCKER_HOST && ['start', 'stop', 'restart'].includes(action)) {
+    const hasHttpDockerHost = Boolean(
+      process.env.DOCKER_HOST?.trim() && /^https?:\/\//i.test(process.env.DOCKER_HOST.trim())
+    );
+    const isLiveDockerContainer = container.source === 'docker-engine' && hasHttpDockerHost;
+    if (!skipExternalSync && isLiveDockerContainer && ['start', 'stop', 'restart'].includes(action)) {
       try {
         await controlDockerContainer(container.containerIdShort, action as 'start' | 'stop' | 'restart');
       } catch (error) {
@@ -2515,7 +2519,7 @@ export function createCloudOpsApiApp(options: CreateCloudOpsApiOptions = {}): ex
       container.requestsPerSec = 110;
       if (project) project.status = 'healthy';
     } else if (action === 'restart') {
-      if (!process.env.DOCKER_HOST) container.containerIdShort = crypto.randomBytes(6).toString('hex');
+      if (!isLiveDockerContainer) container.containerIdShort = crypto.randomBytes(6).toString('hex');
       if (IS_VERCEL || skipExternalSync) {
         container.status = 'running';
         container.startedAt = nowIso();

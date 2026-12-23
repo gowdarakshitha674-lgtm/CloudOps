@@ -196,11 +196,16 @@ export default function App() {
     containerId: string,
     action: 'start' | 'stop' | 'restart' | 'scale_up' | 'scale_down' | 'stress'
   ) => {
-    await apiJson(`/api/containers/${containerId}/action`, {
-      method: 'POST',
-      body: JSON.stringify({ action }),
-    });
-    await refreshState();
+    setErrorBanner(null);
+    try {
+      await apiJson(`/api/containers/${containerId}/action`, {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      });
+      await refreshState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Container action failed.');
+    }
   };
 
   const handleRollback = async (deploymentId: string) => {

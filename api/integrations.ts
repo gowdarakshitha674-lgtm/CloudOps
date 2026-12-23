@@ -59,8 +59,14 @@ export async function verifyGithubRepository(repository: string) {
 }
 
 function dockerBaseUrl(): string {
-  const host = process.env.DOCKER_HOST;
+  const host = process.env.DOCKER_HOST?.trim();
   if (!host) throw new Error('Configure DOCKER_HOST with a reachable Docker Engine HTTP(S) endpoint. A local socket path cannot be accessed by Vercel serverless functions.');
+  if (host.startsWith('npipe://')) {
+    throw new Error('Windows named pipe (npipe://) is only reachable locally on Windows. Configure an HTTPS DOCKER_HOST proxy for remote Docker control.');
+  }
+  if (!/^https?:\/\//i.test(host)) {
+    throw new Error('DOCKER_HOST must use http:// or https:// for remote Docker Engine API requests.');
+  }
   return host.replace(/\/$/, '');
 }
 

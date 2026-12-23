@@ -4,6 +4,8 @@ import {
   ArrowRight,
   Bell,
   Box,
+  Download,
+  Film,
   GitBranch,
   GitCommitHorizontal,
   Mail,
@@ -13,6 +15,8 @@ import {
   Server,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { NavSection } from '../Sidebar';
 
@@ -42,81 +46,81 @@ const STEPS: WalkthroughStep[] = [
     moduleName: 'Projects & Repos',
     targetSection: 'projects',
     summary:
-      'Every connected project links a GitHub repository and branch to a CloudOps webhook endpoint.',
+      'Every connected project links a GitHub repository and branch to a signed CloudOps webhook endpoint.',
     whatHappens: [
       'A developer pushes a commit to the tracked branch (for example, main).',
-      'GitHub sends a signed push webhook payload to POST /api/webhooks/github.',
-      'If Auto-Deploy is enabled for that repository, CloudOps immediately queues a CI/CD run.',
+      'GitHub sends a push webhook to POST /api/webhooks/github signed with X-Hub-Signature-256.',
+      'CloudOps verifies the HMAC-SHA256 signature using timingSafeEqual and queues a CI/CD run in MongoDB Atlas.',
     ],
-    visualCaption: 'git push origin main  ->  Webhook delivery verified  ->  Run #149 queued',
+    visualCaption: 'git push origin main  ->  HMAC-SHA256 VALID  ->  Run #149 queued',
     ctaLabel: 'Open Projects & Repos',
     icon: GitCommitHorizontal,
   },
   {
     id: 'step-ci',
     stepNumber: '02',
-    title: 'GitHub Actions Builds & Runs Automated Tests',
+    title: 'Jenkins Builds, Lints & Runs Automated Tests',
     moduleName: 'CI/CD Pipelines',
     targetSection: 'pipelines',
     summary:
-      'CloudOps executes the build and test commands on an isolated runner before touching any server.',
+      'The Windows-compatible Jenkinsfile (CloudOps-CI-CD) runs strict static validation and automated test gates before packaging.',
     whatHappens: [
-      'Dependencies are installed and TypeScript / application bundles are compiled.',
-      'Unit and integration tests run automatically as a strict quality gate.',
+      'Checks out source, installs dependencies, runs TypeScript check (npm run lint), and compiles the Vite bundle.',
+      'Executes Jest + Supertest unit and API integration tests (npm test — 13/13 tests).',
       'If any test fails, the pipeline halts immediately so broken code never reaches AWS EC2.',
     ],
-    visualCaption: 'npm ci && npm run build  ->  42/42 automated tests passed  ->  Gate cleared',
+    visualCaption: 'npm ci && npm run lint && npm run build && npm test  ->  13/13 passed',
     ctaLabel: 'Watch Live Pipelines',
     icon: GitBranch,
   },
   {
     id: 'step-docker',
     stepNumber: '03',
-    title: 'Docker Builds, Scans & Tags the Image',
+    title: 'Multi-Stage Docker Build & Health Verification',
     moduleName: 'CI/CD Pipelines',
     targetSection: 'pipelines',
     summary:
-      'Passing code is packaged into a reproducible Docker container image and scanned for CVEs.',
+      'Passing code is packaged into a minimal, non-root node:22-alpine Docker image and verified before deployment.',
     whatHappens: [
-      'Docker builds a multi-stage image tagged with the version and commit SHA.',
-      'Trivy scans the container layers for Critical and High vulnerabilities.',
-      'The verified image is pushed to the container registry ready for deployment.',
+      'Stage 1 builds dist/; Stage 2 installs production-only dependencies and excludes .env/tests via .dockerignore.',
+      'Jenkins launches the built image on an isolated verification port (13000) to probe /api/health and /metrics.',
+      'The temporary verification container is always removed in the Jenkinsfile post block.',
     ],
-    visualCaption: 'docker build -t ghcr.io/cloudops-org/app:v2.14.4  ->  Trivy: 0 Critical',
+    visualCaption: 'docker build -t cloudops:latest .  ->  GET /api/health 200 OK',
     ctaLabel: 'Inspect Docker Artifacts',
     icon: Box,
   },
   {
     id: 'step-ec2',
     stepNumber: '04',
-    title: 'Zero-Downtime Rollout to AWS EC2',
+    title: 'AWS EC2 Deployment with Auto-Rollback',
     moduleName: 'Cloud Hosting',
     targetSection: 'hosting',
     summary:
-      'The target AWS EC2 instance pulls the new Docker image, verifies /healthz, and swaps traffic.',
+      'The target AWS EC2 instance pulls the new Docker image, verifies /api/health, and automatically rolls back on failure.',
     whatHappens: [
-      'The EC2 host pulls the newly tagged container image and binds the service port.',
-      'CloudOps probes the health check endpoint (HTTP 200 OK) before routing traffic.',
-      'Operators can scale replicas up/down, restart containers, or inject a load spike for testing.',
+      'infra/aws/deploy-ec2.sh (or AWS SSM deploy) backs up the running container before starting the new version.',
+      'CloudOps polls /api/health; if startup fails, it automatically restores and restarts the previous container.',
+      'Operators can inspect Security Groups, open ports, scale replicas, restart containers, or trigger a Load Spike.',
     ],
-    visualCaption: 'EC2 prod-app-node-01  ->  GET /healthz 200 OK  ->  Container active',
+    visualCaption: 'deploy-ec2.sh  ->  GET /api/health 200 OK  ->  Container active',
     ctaLabel: 'Manage EC2 & Containers',
     icon: Server,
   },
   {
     id: 'step-monitoring',
     stepNumber: '05',
-    title: 'Prometheus & Grafana Stream Live Telemetry',
+    title: 'Prometheus, Node Exporter & Grafana Telemetry',
     moduleName: 'Monitoring',
     targetSection: 'monitoring',
     summary:
-      'Metrics from every EC2 node and container stream every 3 seconds into the monitoring dashboard.',
+      'Express exports real prom-client metrics at /metrics and streams live cluster updates every 3 seconds over SSE.',
     whatHappens: [
-      'CPU usage, memory saturation, HTTP requests/sec, and P95 latency update continuously.',
-      'You can filter by cluster aggregate or inspect a single AWS EC2 instance.',
-      'The PromQL Explorer lets you run live queries against active containers and hosts.',
+      'Real HTTP request counts, 5xx error rate, P95 latency, uptime, CPU, RAM, and disk metrics update continuously.',
+      'Prometheus scrapes cloudops:3000 and node-exporter:9100 every 15 seconds using alert_rules.yml.',
+      'Grafana auto-provisions the CloudOps Production Overview dashboard and unified alerting rules.',
     ],
-    visualCaption: 'node_cpu_seconds_total  |  http_requests_total  |  P95 latency ms',
+    visualCaption: 'cloudops_http_requests_total  |  cloudops_host_cpu_percent  |  /metrics',
     ctaLabel: 'Open Monitoring Charts',
     icon: Activity,
   },
@@ -127,13 +131,13 @@ const STEPS: WalkthroughStep[] = [
     moduleName: 'History, Alerts & Team',
     targetSection: 'alerts',
     summary:
-      'Prometheus fires alerts when thresholds are crossed, and Owners receive email notifications.',
+      'Prometheus fires alerts when thresholds are crossed, and Owners manage notifications and live connector health.',
     whatHappens: [
-      'Every rollout is logged in Deployment History with one-click rollback to prior Docker tags.',
-      'If EC2 CPU exceeds 85% or tests fail, an incident appears in History & Alerts.',
-      'Enabled Owner email notifications in Team & Access record and dispatch alerts automatically.',
+      'Every deployment is recorded in Deployment History with one-click rollback to prior Docker image tags.',
+      'High CPU (> 85%), elevated 5xx rates, or failed tests trigger incidents in History & Alerts.',
+      'Team & Access tracks MongoDB Atlas, GitHub, Jenkins, Docker, EC2, Prometheus, and Grafana status honestly.',
     ],
-    visualCaption: 'CPU > 85% or Build Failed  ->  Alert Firing  ->  Email sent to Owner',
+    visualCaption: 'CPU > 85% or Build Failed  ->  Alert Firing  ->  Owner notified',
     ctaLabel: 'View History & Alerts',
     icon: Bell,
   },
@@ -142,14 +146,40 @@ const STEPS: WalkthroughStep[] = [
 export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
 
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % STEPS.length);
-    }, 4500);
+    }, 5500);
     return () => clearInterval(timer);
   }, [playing]);
+
+  useEffect(() => {
+    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    const step = STEPS[activeIndex];
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      `Step ${Number(step.stepNumber)}. ${step.title}. ${step.summary} ${step.whatHappens.join(' ')}`
+    );
+    utterance.rate = 0.98;
+    window.speechSynthesis.speak(utterance);
+
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, [activeIndex, voiceEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const current = STEPS[activeIndex];
   const CurrentIcon = current.icon;
@@ -162,7 +192,7 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
             How CloudOps Works
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Interactive step-by-step visual walkthrough of the automated build, Docker deploy, and monitoring flow.
+            Watch the 42-second demo video or step through the narrated interactive walkthrough of every DevOps stage.
           </p>
         </div>
 
@@ -176,9 +206,46 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
         </button>
       </div>
 
-      {/* Playable Walkthrough Player */}
+      {/* Embedded Real Demo Video (MP4) */}
       <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg overflow-hidden">
-        {/* Player Controls Header */}
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Film className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                CloudOps Step-by-Step Demo Video (720p MP4 · 42s)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Covers Overview, GitHub Webhooks, Jenkins CI/CD, Multi-Stage Docker, AWS EC2 Rollback, Prometheus/Grafana &amp; Alerts.
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="/assets/cloudops-demo.mp4"
+            download="CloudOps-Demo-Video.mp4"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download MP4</span>
+          </a>
+        </div>
+
+        <div className="bg-slate-950 flex items-center justify-center">
+          <video
+            src="/assets/cloudops-demo.mp4"
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full max-h-[540px] aspect-video bg-slate-950"
+          >
+            Your browser does not support embedded MP4 video playback. Use the Download MP4 button above.
+          </video>
+        </div>
+      </section>
+
+      {/* Playable Interactive Walkthrough Player */}
+      <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-semibold text-sky-600 dark:text-sky-400 tabular-nums">
@@ -192,7 +259,29 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setVoiceEnabled((prev) => {
+                  const next = !prev;
+                  if (!next && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                  }
+                  return next;
+                });
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border whitespace-nowrap ${
+                voiceEnabled
+                  ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+              title="Toggle spoken narration for each step"
+            >
+              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{voiceEnabled ? 'Voice On' : 'Voice Off'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -359,7 +448,8 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
             <div className="pt-2 border-t border-slate-800 space-y-1.5 font-mono text-[11px] text-slate-400">
               <div>- Backend API: Node.js + Express (port 3000)</div>
               <div>- Live Stream: Server-Sent Events (/api/metrics/stream)</div>
-              <div>- Persistence: data/cloudops-store.json</div>
+              <div>- Persistence: MongoDB Atlas (app_state collection)</div>
+              <div>- Metrics: prom-client exporter (/metrics)</div>
             </div>
           </div>
         </div>
@@ -368,7 +458,7 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
       {/* Quick 3-Scenario Try-It Guide */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          3 Hands-On Scenarios You Can Test Right Now
+          3 Hands-On Scenarios You Can Demo to Faculty
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800">
           <div className="p-5 flex flex-col justify-between gap-4">
@@ -377,7 +467,7 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
                 1. Watch an Automated Deployment
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-                Click Simulate Git Push in the top bar, keep defaults, and click Push &amp; Run Pipeline to watch all 5 GitHub Actions and Docker stages execute live.
+                Click Simulate Git Push in the top bar, keep defaults, and click Push &amp; Run Pipeline to watch all 5 build, test, Docker, and EC2 stages execute live.
               </p>
             </div>
             <button
@@ -395,7 +485,7 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
                 2. Trigger a Real CPU Alert
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-                Open Cloud Hosting and click Load Spike on any container. Watch CPU cross 85% in Monitoring, trigger an incident in History &amp; Alerts, and log an Owner email.
+                Open Cloud Hosting and click Load Spike on any container. Watch CPU cross 85% in Monitoring, trigger an incident in History &amp; Alerts, and record an Owner email.
               </p>
             </div>
             <button
@@ -413,7 +503,7 @@ export function HowItWorksView({ onNavigate, onOpenPushModal }: HowItWorksViewPr
                 3. Test Failure Gate &amp; Email Dispatch
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-                Enable Simulate Automated Test Failure in Simulate Git Push to see how CloudOps stops broken builds and records an Owner notification in Team &amp; Access.
+                Enable Simulate Automated Test Failure in Simulate Git Push to show how CloudOps halts broken builds and records an Owner notification in Team &amp; Access.
               </p>
             </div>
             <button

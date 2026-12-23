@@ -18,11 +18,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 8080,
       "hostPort": 443,
-      "currentImageTag": "v1.0.153-9832301",
-      "lastCommitSha": "9832301",
-      "lastCommitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "currentImageTag": "v2.14.4-d926edb",
+      "lastCommitSha": "d926edb",
+      "lastCommitMessage": "feat: optimize connection pool and readiness probe",
       "lastCommitAuthor": "rakshitha.gowda",
-      "lastDeployedAt": "2026-12-23T13:32:34.582Z",
+      "lastDeployedAt": "2026-12-23T13:57:46.624Z",
       "status": "healthy",
       "liveUrl": "https://gateway.cloudops.internal"
     },
@@ -70,11 +70,11 @@
       "targetInstanceId": "ec2-prod-us-east-1a",
       "containerPort": 80,
       "hostPort": 8081,
-      "currentImageTag": "v1.0.154-753fd93",
-      "lastCommitSha": "753fd93",
-      "lastCommitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "lastCommitAuthor": "rakshitha.gowda",
-      "lastDeployedAt": "2026-12-23T13:32:34.584Z",
+      "currentImageTag": "v4.2.1-e31d98a",
+      "lastCommitSha": "e31d98a",
+      "lastCommitMessage": "perf: preload telemetry dashboard chunks",
+      "lastCommitAuthor": "daniel.park",
+      "lastDeployedAt": "2026-11-30T07:46:55.337Z",
       "status": "healthy",
       "liveUrl": "https://portal.cloudops.internal"
     },
@@ -107,117 +107,36 @@
   ],
   "pipelines": [
     {
-      "id": "run-154",
-      "runNumber": 154,
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "githubRepo": "cloudops-org/customer-portal",
-      "branch": "main",
-      "commitSha": "753fd93",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.154-753fd93",
-      "imageSizeMb": 144,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.584Z",
-      "finishedAt": "2026-12-23T13:32:34.584Z",
-      "durationSec": 91,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/customer-portal@main",
-            "[git] Checking out SHA 753fd93",
-            "[git] Verified commit 753fd93 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 8,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled React 19 · NGINX Alpine artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[test] Executing: npm run test:e2e:smoke",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.154-753fd93",
-            "[docker] Built ghcr.io/cloudops-org/customer-portal:v1.0.154-753fd93 (144 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 19,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :8081",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET / -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-153",
-      "runNumber": 153,
+      "id": "run-150",
+      "runNumber": 150,
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
       "githubRepo": "cloudops-org/edge-api-gateway",
       "branch": "main",
-      "commitSha": "9832301",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
+      "commitSha": "d926edb",
+      "commitMessage": "feat: optimize connection pool and readiness probe",
       "triggeredBy": "rakshitha.gowda",
-      "triggerType": "manual_rerun",
+      "triggerType": "github_push",
       "provider": "github-actions",
       "status": "succeeded",
-      "dockerImageTag": "v1.0.153-9832301",
-      "imageSizeMb": 144,
+      "dockerImageTag": "v2.14.4-d926edb",
+      "imageSizeMb": 189,
       "cveCritical": 0,
       "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.582Z",
-      "finishedAt": "2026-12-23T13:32:34.582Z",
-      "durationSec": 93,
+      "startedAt": "2026-12-23T13:57:39.851Z",
+      "finishedAt": "2026-12-23T13:57:46.624Z",
+      "durationSec": 76,
       "stages": [
         {
           "id": "stg-1",
           "name": "GitHub Checkout & Webhook Verify",
           "runner": "ubuntu-latest",
           "status": "passed",
-          "durationSec": 12,
+          "durationSec": 9,
           "logs": [
             "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 9832301",
-            "[git] Verified commit 9832301 on main"
+            "[git] Checking out SHA d926edb",
+            "[git] Verified commit d926edb on main"
           ]
         },
         {
@@ -225,7 +144,7 @@
           "name": "Build & Compile",
           "runner": "ubuntu-latest",
           "status": "passed",
-          "durationSec": 19,
+          "durationSec": 22,
           "logs": [
             "[build] Executing: npm ci && npm run build",
             "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
@@ -236,7 +155,7 @@
           "name": "Automated Test Suite",
           "runner": "ubuntu-latest",
           "status": "passed",
-          "durationSec": 14,
+          "durationSec": 20,
           "logs": [
             "[test] Executing: npm test -- --ci",
             "[test] All 42 automated unit & integration tests passed"
@@ -247,10 +166,10 @@
           "name": "Docker Image Build & Trivy Scan",
           "runner": "buildx-amd64",
           "status": "passed",
-          "durationSec": 25,
+          "durationSec": 9,
           "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.153-9832301",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v1.0.153-9832301 (144 MB)",
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.4-d926edb",
+            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v2.14.4-d926edb (189 MB)",
             "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
           ]
         },
@@ -259,7 +178,7 @@
           "name": "AWS EC2 Rolling Deploy",
           "runner": "ec2-agent",
           "status": "passed",
-          "durationSec": 23,
+          "durationSec": 16,
           "logs": [
             "[ec2] Preparing zero-downtime swap on port :443",
             "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
@@ -269,90 +188,36 @@
       ]
     },
     {
-      "id": "run-152",
-      "runNumber": 152,
+      "id": "run-149",
+      "runNumber": 149,
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
       "githubRepo": "cloudops-org/edge-api-gateway",
       "branch": "main",
-      "commitSha": "c0ffee1",
-      "commitMessage": "ci: Jenkins multi-stage pipeline build",
-      "triggeredBy": "jenkins-ci",
-      "triggerType": "jenkins_webhook",
-      "provider": "jenkins",
-      "jenkinsBuildNumber": 901,
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.901-c0ffee1",
-      "imageSizeMb": 148,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.551Z",
-      "finishedAt": "2026-12-23T13:32:34.551Z",
-      "durationSec": 57,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "Jenkins Checkout & Install",
-          "runner": "jenkins-windows-agent",
-          "status": "passed",
-          "durationSec": 12,
-          "logs": [
-            "[Jenkins] Job CloudOps-CI-CD #901"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "TypeScript & Build",
-          "runner": "jenkins-windows-agent",
-          "status": "passed",
-          "durationSec": 21,
-          "logs": [
-            "[Jenkins] npm run lint && npm run build passed"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Tests & Docker",
-          "runner": "jenkins-windows-agent",
-          "status": "passed",
-          "durationSec": 24,
-          "logs": [
-            "[Jenkinsfile] Stage Automated Tests passed (18/18)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-151",
-      "runNumber": 151,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "942a928",
-      "commitMessage": "test: simulate failing unit test gate",
+      "commitSha": "c4489bd",
+      "commitMessage": "feat: optimize connection pool and readiness probe",
       "triggeredBy": "rakshitha.gowda",
       "triggerType": "github_push",
       "provider": "github-actions",
       "status": "failed",
-      "dockerImageTag": "v2.14.5-942a928",
-      "imageSizeMb": 120,
+      "dockerImageTag": "v2.14.4-c4489bd",
+      "imageSizeMb": 165,
       "cveCritical": 0,
       "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.542Z",
-      "finishedAt": "2026-12-23T13:32:34.544Z",
-      "durationSec": 45,
+      "startedAt": "2026-12-23T13:46:45.392Z",
+      "finishedAt": "2026-12-23T13:46:49.452Z",
+      "durationSec": 53,
       "stages": [
         {
           "id": "stg-1",
           "name": "GitHub Checkout & Webhook Verify",
           "runner": "ubuntu-latest",
           "status": "passed",
-          "durationSec": 23,
+          "durationSec": 20,
           "logs": [
             "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 942a928",
-            "[git] Verified commit 942a928 on main"
+            "[git] Checking out SHA c4489bd",
+            "[git] Verified commit c4489bd on main"
           ]
         },
         {
@@ -360,7 +225,7 @@
           "name": "Build & Compile",
           "runner": "ubuntu-latest",
           "status": "passed",
-          "durationSec": 8,
+          "durationSec": 19,
           "logs": [
             "[build] Executing: npm ci && npm run build",
             "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
@@ -385,7 +250,7 @@
           "status": "skipped",
           "durationSec": null,
           "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.5-942a928",
+            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.4-c4489bd",
             "[ci] Skipped due to upstream test failure."
           ]
         },
@@ -398,168 +263,6 @@
           "logs": [
             "[ec2] Preparing zero-downtime swap on port :443",
             "[ci] Skipped due to upstream test failure."
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-150",
-      "runNumber": 150,
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "githubRepo": "cloudops-org/edge-api-gateway",
-      "branch": "main",
-      "commitSha": "9ff767d",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v2.14.4-9ff767d",
-      "imageSizeMb": 159,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.535Z",
-      "finishedAt": "2026-12-23T13:32:34.537Z",
-      "durationSec": 76,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 13,
-          "logs": [
-            "[webhook] Received push event for cloudops-org/edge-api-gateway@main",
-            "[git] Checking out SHA 9ff767d",
-            "[git] Verified commit 9ff767d on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 9,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 14,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 16,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v2.14.4-9ff767d",
-            "[docker] Built ghcr.io/cloudops-org/edge-api-gateway:v2.14.4-9ff767d (159 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 24,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :443",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "run-149",
-      "runNumber": 149,
-      "projectId": "proj-my06a0jx",
-      "projectName": "Jest Smoke Service",
-      "githubRepo": "gowdarakshitha674-lgtm/CloudOps",
-      "branch": "main",
-      "commitSha": "c3a0ee3",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
-      "triggeredBy": "rakshitha.gowda",
-      "triggerType": "github_push",
-      "provider": "github-actions",
-      "status": "succeeded",
-      "dockerImageTag": "v1.0.0-c3a0ee3",
-      "imageSizeMb": 138,
-      "cveCritical": 0,
-      "cveHigh": 0,
-      "startedAt": "2026-12-23T13:32:34.509Z",
-      "finishedAt": "2026-12-23T13:32:34.511Z",
-      "durationSec": 90,
-      "stages": [
-        {
-          "id": "stg-1",
-          "name": "GitHub Checkout & Webhook Verify",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[webhook] Received push event for gowdarakshitha674-lgtm/CloudOps@main",
-            "[git] Checking out SHA c3a0ee3",
-            "[git] Verified commit c3a0ee3 on main"
-          ]
-        },
-        {
-          "id": "stg-2",
-          "name": "Build & Compile",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 8,
-          "logs": [
-            "[build] Executing: npm ci && npm run build",
-            "[build] Compiled Node.js 22 · Express artifacts cleanly (0 errors)"
-          ]
-        },
-        {
-          "id": "stg-3",
-          "name": "Automated Test Suite",
-          "runner": "ubuntu-latest",
-          "status": "passed",
-          "durationSec": 22,
-          "logs": [
-            "[test] Executing: npm test -- --ci",
-            "[test] All 42 automated unit & integration tests passed"
-          ]
-        },
-        {
-          "id": "stg-4",
-          "name": "Docker Image Build & Trivy Scan",
-          "runner": "buildx-amd64",
-          "status": "passed",
-          "durationSec": 15,
-          "logs": [
-            "[docker] Preparing Dockerfile (./Dockerfile) -> tag v1.0.0-c3a0ee3",
-            "[docker] Built ghcr.io/gowdarakshitha674-lgtm/CloudOps:v1.0.0-c3a0ee3 (138 MB)",
-            "[trivy] Image scan: 0 CRITICAL, 0 HIGH vulnerabilities"
-          ]
-        },
-        {
-          "id": "stg-5",
-          "name": "AWS EC2 Rolling Deploy",
-          "runner": "ec2-agent",
-          "status": "passed",
-          "durationSec": 23,
-          "logs": [
-            "[ec2] Preparing zero-downtime swap on port :3010",
-            "[ec2] Rolled out container to prod-app-node-01 (us-east-1)",
-            "[health] GET /healthz -> 200 OK (14ms)"
           ]
         }
       ]
@@ -817,13 +520,13 @@
       "os": "Ubuntu 24.04 LTS",
       "dockerVersion": "27.3.1",
       "state": "running",
-      "cpuPercent": 45.3,
-      "memoryPercent": 41.4,
-      "networkInMbps": 66.4,
-      "networkOutMbps": 93.6,
+      "cpuPercent": 49.4,
+      "memoryPercent": 41.6,
+      "networkInMbps": 67.1,
+      "networkOutMbps": 94.5,
       "uptimeDays": 47,
       "diskPercent": 1,
-      "uptimeSeconds": 671,
+      "uptimeSeconds": 2250,
       "securityGroups": [
         "sg-cloudops-default"
       ],
@@ -848,13 +551,13 @@
       "os": "Ubuntu 24.04 LTS",
       "dockerVersion": "27.3.1",
       "state": "running",
-      "cpuPercent": 28.3,
+      "cpuPercent": 27.5,
       "memoryPercent": 36.5,
-      "networkInMbps": 36.6,
-      "networkOutMbps": 54.5,
+      "networkInMbps": 34.7,
+      "networkOutMbps": 50.5,
       "uptimeDays": 31,
       "diskPercent": 1,
-      "uptimeSeconds": 671,
+      "uptimeSeconds": 2250,
       "securityGroups": [
         "sg-cloudops-default"
       ],
@@ -879,13 +582,13 @@
       "os": "Amazon Linux 2023",
       "dockerVersion": "27.2.0",
       "state": "running",
-      "cpuPercent": 41.8,
+      "cpuPercent": 42.9,
       "memoryPercent": 37.3,
-      "networkInMbps": 32.1,
-      "networkOutMbps": 46.1,
+      "networkInMbps": 41.3,
+      "networkOutMbps": 57,
       "uptimeDays": 19,
       "diskPercent": 1,
-      "uptimeSeconds": 671,
+      "uptimeSeconds": 2250,
       "securityGroups": [
         "sg-cloudops-default"
       ],
@@ -901,24 +604,24 @@
   "containers": [
     {
       "id": "cnt-gateway",
-      "containerIdShort": "db487303eb9c",
+      "containerIdShort": "89e613e8583b",
       "projectId": "proj-gateway",
       "projectName": "Edge API Gateway",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v1.0.153-9832301",
+      "imageTag": "ghcr.io/cloudops-org/edge-api-gateway:v2.14.4-d926edb",
       "status": "running",
       "replicas": 2,
       "desiredReplicas": 2,
       "hostPort": 443,
       "containerPort": 8080,
       "cpuPercent": 18.4,
-      "memoryMb": 398,
+      "memoryMb": 406,
       "memoryLimitMb": 1024,
       "requestsPerSec": 110,
       "p95LatencyMs": 28,
       "errorRatePercent": 0.05,
-      "startedAt": "2026-12-23T13:32:34.583Z",
+      "startedAt": "2026-12-23T14:12:52.338Z",
       "source": "managed"
     },
     {
@@ -934,35 +637,35 @@
       "desiredReplicas": 2,
       "hostPort": 8443,
       "containerPort": 3001,
-      "cpuPercent": 24.6,
-      "memoryMb": 693,
+      "cpuPercent": 21.2,
+      "memoryMb": 694,
       "memoryLimitMb": 2048,
-      "requestsPerSec": 181,
-      "p95LatencyMs": 38,
-      "errorRatePercent": 0.12,
+      "requestsPerSec": 152,
+      "p95LatencyMs": 35,
+      "errorRatePercent": 0.16,
       "startedAt": "2026-11-30T10:46:55.337Z",
       "source": "managed"
     },
     {
       "id": "cnt-web",
-      "containerIdShort": "ceb034e6125d",
+      "containerIdShort": "c701d9e2a4b6",
       "projectId": "proj-web",
       "projectName": "Customer Portal UI",
       "instanceId": "ec2-prod-us-east-1a",
       "instanceName": "prod-app-node-01",
-      "imageTag": "ghcr.io/cloudops-org/customer-portal:v1.0.154-753fd93",
+      "imageTag": "ghcr.io/cloudops-org/customer-portal:v4.2.1-e31d98a",
       "status": "running",
       "replicas": 1,
       "desiredReplicas": 1,
       "hostPort": 8081,
       "containerPort": 80,
-      "cpuPercent": 21.9,
-      "memoryMb": 152,
+      "cpuPercent": 24.9,
+      "memoryMb": 153,
       "memoryLimitMb": 512,
-      "requestsPerSec": 167,
-      "p95LatencyMs": 28,
-      "errorRatePercent": 0.05,
-      "startedAt": "2026-12-23T13:32:34.584Z",
+      "requestsPerSec": 193,
+      "p95LatencyMs": 36,
+      "errorRatePercent": 0.14,
+      "startedAt": "2026-11-30T07:46:55.337Z",
       "source": "managed"
     },
     {
@@ -978,11 +681,11 @@
       "desiredReplicas": 1,
       "hostPort": 9091,
       "containerPort": 9091,
-      "cpuPercent": 41.3,
-      "memoryMb": 381,
+      "cpuPercent": 40.2,
+      "memoryMb": 379,
       "memoryLimitMb": 512,
-      "requestsPerSec": 160,
-      "p95LatencyMs": 138,
+      "requestsPerSec": 192,
+      "p95LatencyMs": 139,
       "errorRatePercent": 1.1,
       "startedAt": "2026-11-29T19:46:55.337Z",
       "source": "managed"
@@ -990,42 +693,6 @@
   ],
   "metricsHistory": {
     "cluster": [
-      {
-        "timestamp": "2026-11-30T13:45:49.337Z",
-        "label": "13:45:49",
-        "cpuPercent": 37.2,
-        "memoryPercent": 53.5,
-        "requestsPerSec": 768,
-        "p95LatencyMs": 49,
-        "errorRatePercent": 0.27,
-        "networkMbps": 306.1,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:52.337Z",
-        "label": "13:45:52",
-        "cpuPercent": 36.2,
-        "memoryPercent": 53.1,
-        "requestsPerSec": 741,
-        "p95LatencyMs": 45,
-        "errorRatePercent": 0.27,
-        "networkMbps": 302.6,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:55.337Z",
-        "label": "13:45:55",
-        "cpuPercent": 35.5,
-        "memoryPercent": 52.9,
-        "requestsPerSec": 723,
-        "p95LatencyMs": 42,
-        "errorRatePercent": 0.26,
-        "networkMbps": 300,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
         "label": "13:45:58",
@@ -1349,45 +1016,45 @@
         "errorRatePercent": 0.45,
         "networkMbps": 329.3,
         "uptimeSeconds": 671
+      },
+      {
+        "timestamp": "2026-12-23T13:56:12.764Z",
+        "label": "13:56:12",
+        "cpuPercent": 39.5,
+        "memoryPercent": 38.4,
+        "diskPercent": 1,
+        "requestsPerSec": 711,
+        "p95LatencyMs": 69,
+        "errorRatePercent": 0.45,
+        "networkMbps": 326.6,
+        "uptimeSeconds": 2156
+      },
+      {
+        "timestamp": "2026-12-23T13:57:43.326Z",
+        "label": "13:57:43",
+        "cpuPercent": 39.8,
+        "memoryPercent": 38.3,
+        "diskPercent": 1,
+        "requestsPerSec": 710,
+        "p95LatencyMs": 68,
+        "errorRatePercent": 0.46,
+        "networkMbps": 329.3,
+        "uptimeSeconds": 2247
+      },
+      {
+        "timestamp": "2026-12-23T13:57:46.326Z",
+        "label": "13:57:46",
+        "cpuPercent": 39.9,
+        "memoryPercent": 38.5,
+        "diskPercent": 1,
+        "requestsPerSec": 717,
+        "p95LatencyMs": 68,
+        "errorRatePercent": 0.46,
+        "networkMbps": 345.1,
+        "uptimeSeconds": 2250
       }
     ],
     "ec2-prod-us-east-1a": [
-      {
-        "timestamp": "2026-11-30T13:45:49.337Z",
-        "label": "13:45:49",
-        "cpuPercent": 41.3,
-        "memoryPercent": 57.3,
-        "requestsPerSec": 161,
-        "p95LatencyMs": 35,
-        "errorRatePercent": 0.22,
-        "networkMbps": 114.1,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:52.337Z",
-        "label": "13:45:52",
-        "cpuPercent": 39.9,
-        "memoryPercent": 56.8,
-        "requestsPerSec": 152,
-        "p95LatencyMs": 31,
-        "errorRatePercent": 0.19,
-        "networkMbps": 112.5,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:55.337Z",
-        "label": "13:45:55",
-        "cpuPercent": 38.4,
-        "memoryPercent": 56.2,
-        "requestsPerSec": 146,
-        "p95LatencyMs": 28,
-        "errorRatePercent": 0.16,
-        "networkMbps": 110.7,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
         "label": "13:45:58",
@@ -1711,45 +1378,45 @@
         "errorRatePercent": 0.14,
         "networkMbps": 160,
         "uptimeSeconds": 671
+      },
+      {
+        "timestamp": "2026-12-23T13:56:12.764Z",
+        "label": "13:56:12",
+        "cpuPercent": 49.6,
+        "memoryPercent": 41.5,
+        "diskPercent": 1,
+        "requestsPerSec": 377,
+        "p95LatencyMs": 34,
+        "errorRatePercent": 0.16,
+        "networkMbps": 161.7,
+        "uptimeSeconds": 2156
+      },
+      {
+        "timestamp": "2026-12-23T13:57:43.326Z",
+        "label": "13:57:43",
+        "cpuPercent": 46.8,
+        "memoryPercent": 41.5,
+        "diskPercent": 1,
+        "requestsPerSec": 372,
+        "p95LatencyMs": 33,
+        "errorRatePercent": 0.15,
+        "networkMbps": 162.4,
+        "uptimeSeconds": 2247
+      },
+      {
+        "timestamp": "2026-12-23T13:57:46.326Z",
+        "label": "13:57:46",
+        "cpuPercent": 49.4,
+        "memoryPercent": 41.6,
+        "diskPercent": 1,
+        "requestsPerSec": 373,
+        "p95LatencyMs": 30,
+        "errorRatePercent": 0.12,
+        "networkMbps": 161.6,
+        "uptimeSeconds": 2250
       }
     ],
     "ec2-prod-ap-south-1b": [
-      {
-        "timestamp": "2026-11-30T13:45:49.337Z",
-        "label": "13:45:49",
-        "cpuPercent": 50.4,
-        "memoryPercent": 64,
-        "requestsPerSec": 256,
-        "p95LatencyMs": 49,
-        "errorRatePercent": 0.33,
-        "networkMbps": 153.9,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:52.337Z",
-        "label": "13:45:52",
-        "cpuPercent": 49,
-        "memoryPercent": 63.4,
-        "requestsPerSec": 247,
-        "p95LatencyMs": 45,
-        "errorRatePercent": 0.36,
-        "networkMbps": 152.2,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:55.337Z",
-        "label": "13:45:55",
-        "cpuPercent": 48,
-        "memoryPercent": 63,
-        "requestsPerSec": 241,
-        "p95LatencyMs": 42,
-        "errorRatePercent": 0.38,
-        "networkMbps": 150.9,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
         "label": "13:45:58",
@@ -2073,45 +1740,45 @@
         "errorRatePercent": 0.12,
         "networkMbps": 91.1,
         "uptimeSeconds": 671
+      },
+      {
+        "timestamp": "2026-12-23T13:56:12.764Z",
+        "label": "13:56:12",
+        "cpuPercent": 26.2,
+        "memoryPercent": 36.4,
+        "diskPercent": 1,
+        "requestsPerSec": 164,
+        "p95LatencyMs": 39,
+        "errorRatePercent": 0.1,
+        "networkMbps": 79.2,
+        "uptimeSeconds": 2156
+      },
+      {
+        "timestamp": "2026-12-23T13:57:43.326Z",
+        "label": "13:57:43",
+        "cpuPercent": 27.2,
+        "memoryPercent": 36.4,
+        "diskPercent": 1,
+        "requestsPerSec": 158,
+        "p95LatencyMs": 38,
+        "errorRatePercent": 0.12,
+        "networkMbps": 80.8,
+        "uptimeSeconds": 2247
+      },
+      {
+        "timestamp": "2026-12-23T13:57:46.326Z",
+        "label": "13:57:46",
+        "cpuPercent": 27.5,
+        "memoryPercent": 36.5,
+        "diskPercent": 1,
+        "requestsPerSec": 152,
+        "p95LatencyMs": 35,
+        "errorRatePercent": 0.16,
+        "networkMbps": 85.2,
+        "uptimeSeconds": 2250
       }
     ],
     "ec2-stg-eu-west-1a": [
-      {
-        "timestamp": "2026-11-30T13:45:49.337Z",
-        "label": "13:45:49",
-        "cpuPercent": 19.8,
-        "memoryPercent": 39.3,
-        "requestsPerSec": 351,
-        "p95LatencyMs": 63,
-        "errorRatePercent": 0.25,
-        "networkMbps": 38.1,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:52.337Z",
-        "label": "13:45:52",
-        "cpuPercent": 19.6,
-        "memoryPercent": 39.2,
-        "requestsPerSec": 342,
-        "p95LatencyMs": 59,
-        "errorRatePercent": 0.25,
-        "networkMbps": 37.9,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
-      {
-        "timestamp": "2026-11-30T13:45:55.337Z",
-        "label": "13:45:55",
-        "cpuPercent": 20,
-        "memoryPercent": 39.4,
-        "requestsPerSec": 336,
-        "p95LatencyMs": 56,
-        "errorRatePercent": 0.24,
-        "networkMbps": 38.4,
-        "diskPercent": 42.1,
-        "uptimeSeconds": 3600
-      },
       {
         "timestamp": "2026-11-30T13:45:58.337Z",
         "label": "13:45:58",
@@ -2435,79 +2102,73 @@
         "errorRatePercent": 1.1,
         "networkMbps": 78.2,
         "uptimeSeconds": 671
+      },
+      {
+        "timestamp": "2026-12-23T13:56:12.764Z",
+        "label": "13:56:12",
+        "cpuPercent": 42.8,
+        "memoryPercent": 37.2,
+        "diskPercent": 1,
+        "requestsPerSec": 170,
+        "p95LatencyMs": 135,
+        "errorRatePercent": 1.1,
+        "networkMbps": 85.7,
+        "uptimeSeconds": 2156
+      },
+      {
+        "timestamp": "2026-12-23T13:57:43.326Z",
+        "label": "13:57:43",
+        "cpuPercent": 45.3,
+        "memoryPercent": 37.1,
+        "diskPercent": 1,
+        "requestsPerSec": 180,
+        "p95LatencyMs": 134,
+        "errorRatePercent": 1.1,
+        "networkMbps": 86.1,
+        "uptimeSeconds": 2247
+      },
+      {
+        "timestamp": "2026-12-23T13:57:46.326Z",
+        "label": "13:57:46",
+        "cpuPercent": 42.9,
+        "memoryPercent": 37.3,
+        "diskPercent": 1,
+        "requestsPerSec": 192,
+        "p95LatencyMs": 139,
+        "errorRatePercent": 1.1,
+        "networkMbps": 98.3,
+        "uptimeSeconds": 2250
       }
     ]
   },
   "deployments": [
     {
-      "id": "dep-54584",
-      "projectId": "proj-web",
-      "projectName": "Customer Portal UI",
-      "versionTag": "v1.0.154-753fd93",
-      "commitSha": "753fd93",
-      "commitMessage": "redeploy: refresh Customer Portal UI container on prod-app-node-01",
+      "id": "dep-66624",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.4-d926edb",
+      "commitSha": "d926edb",
+      "commitMessage": "feat: optimize connection pool and readiness probe",
       "instanceName": "prod-app-node-01",
       "status": "succeeded",
       "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-23T13:32:34.584Z",
-      "durationSec": 91,
-      "canRollback": true
-    },
-    {
-      "id": "dep-54583",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v1.0.153-9832301",
-      "commitSha": "9832301",
-      "commitMessage": "redeploy: refresh Edge API Gateway container on prod-app-node-01",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-23T13:32:34.583Z",
-      "durationSec": 93,
-      "canRollback": true
-    },
-    {
-      "id": "dep-54544",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v2.14.5-942a928",
-      "commitSha": "942a928",
-      "commitMessage": "test: simulate failing unit test gate",
-      "instanceName": "prod-app-node-01",
-      "status": "failed",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-23T13:32:34.544Z",
-      "durationSec": 45,
-      "canRollback": false
-    },
-    {
-      "id": "dep-54537",
-      "projectId": "proj-gateway",
-      "projectName": "Edge API Gateway",
-      "versionTag": "v2.14.4-9ff767d",
-      "commitSha": "9ff767d",
-      "commitMessage": "test: verify webhook HMAC enforcement",
-      "instanceName": "prod-app-node-01",
-      "status": "succeeded",
-      "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-23T13:32:34.537Z",
+      "deployedAt": "2026-12-23T13:57:46.624Z",
       "durationSec": 76,
       "canRollback": true
     },
     {
-      "id": "dep-54511",
-      "projectId": "proj-my06a0jx",
-      "projectName": "Jest Smoke Service",
-      "versionTag": "v1.0.0-c3a0ee3",
-      "commitSha": "c3a0ee3",
-      "commitMessage": "chore: initial CloudOps pipeline configuration",
+      "id": "dep-09452",
+      "projectId": "proj-gateway",
+      "projectName": "Edge API Gateway",
+      "versionTag": "v2.14.4-c4489bd",
+      "commitSha": "c4489bd",
+      "commitMessage": "feat: optimize connection pool and readiness probe",
       "instanceName": "prod-app-node-01",
-      "status": "succeeded",
+      "status": "failed",
       "deployedBy": "rakshitha.gowda",
-      "deployedAt": "2026-12-23T13:32:34.511Z",
-      "durationSec": 90,
-      "canRollback": true
+      "deployedAt": "2026-12-23T13:46:49.452Z",
+      "durationSec": 53,
+      "canRollback": false
     },
     {
       "id": "dep-501",
@@ -2582,30 +2243,32 @@
   ],
   "alerts": [
     {
-      "id": "alt-4544",
+      "id": "alt-9452",
       "ruleId": "ci-test-fail",
       "ruleName": "CI/CD Automated Test Failure",
       "severity": "critical",
-      "state": "firing",
-      "target": "Edge API Gateway · 942a928",
+      "state": "acknowledged",
+      "target": "Edge API Gateway · c4489bd",
       "metricQuery": "github_actions_run_status{repo=\"cloudops-org/edge-api-gateway\"}",
       "currentValue": "FAILED",
       "threshold": "PASS",
-      "summary": "Build #151 failed automated tests; production container kept on v2.14.4-9ff767d.",
-      "triggeredAt": "2026-12-23T13:32:34.544Z"
+      "summary": "Build #149 failed automated tests; production container kept on v2.14.3-a9c41e2.",
+      "triggeredAt": "2026-12-23T13:46:49.452Z",
+      "acknowledgedBy": "Rakshitha Gowda"
     },
     {
       "id": "alt-302",
       "ruleId": "rule-lat",
       "ruleName": "P95 API Latency Degradation",
       "severity": "warning",
-      "state": "firing",
+      "state": "acknowledged",
       "target": "staging-worker-01 · Telemetry Log Indexer",
       "metricQuery": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service=\"telemetry-indexer\"}[5m]))",
       "currentValue": "162 ms",
       "threshold": "150 ms",
       "summary": "Staging log indexer P95 flush latency exceeded 150ms threshold on eu-west-1.",
-      "triggeredAt": "2026-11-30T13:18:55.337Z"
+      "triggeredAt": "2026-11-30T13:18:55.337Z",
+      "acknowledgedBy": "Rakshitha Gowda"
     },
     {
       "id": "alt-301",
@@ -2728,22 +2391,22 @@
       "status": "active"
     }
   ],
-  "lastUpdated": "2026-12-23T13:32:34.597Z",
+  "lastUpdated": "2026-12-23T14:12:52.338Z",
   "notificationPreferences": {
     "recipientEmail": "gowdarakshitha674@gmail.com",
     "deploymentFailures": true,
     "highSeverityAlerts": true,
     "newMemberInvites": true,
     "deploymentSuccesses": false,
-    "updatedAt": "2026-12-23T13:32:34.597Z"
+    "updatedAt": "2026-11-30T13:50:34.111Z"
   },
   "notificationLogs": [
     {
-      "id": "ntf-54544",
+      "id": "ntf-09452",
       "eventType": "deployment_failure",
       "recipientEmail": "gowdarakshitha674@gmail.com",
-      "subject": "[CloudOps] Build #151 failed on Edge API Gateway (942a928)",
-      "sentAt": "2026-12-23T13:32:34.544Z",
+      "subject": "[CloudOps] Build #149 failed on Edge API Gateway (c4489bd)",
+      "sentAt": "2026-12-23T13:46:49.452Z",
       "status": "delivered"
     }
   ],
@@ -2808,6 +2471,6 @@
       "detail": "Grafana server unreachable; start docker compose up for Grafana UI",
       "error": "fetch failed"
     },
-    "checkedAt": "2026-12-23T13:31:28.033Z"
+    "checkedAt": "2026-12-23T13:56:12.931Z"
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GitCommitHorizontal, X } from 'lucide-react';
 import type { Project } from '../shared/types';
 
@@ -32,14 +32,17 @@ export function SimulatePushModal({
   const [author, setAuthor] = useState('rakshitha.gowda');
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    const target = projects.find((p) => p.id === defaultProjectId) ?? projects[0];
-    if (target) {
-      setProjectId(target.id);
-      setBranch(target.branch);
+    if (open && !wasOpenRef.current) {
+      const target = projects.find((p) => p.id === defaultProjectId) ?? projects[0];
+      if (target) {
+        setProjectId(target.id);
+        setBranch(target.branch);
+      }
     }
+    wasOpenRef.current = open;
   }, [open, defaultProjectId, projects]);
 
   if (!open) return null;
