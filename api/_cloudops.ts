@@ -974,26 +974,46 @@ function createSeedState(): CloudOpsState {
 const APP_STATE_COLLECTION = 'app_state';
 let mongoClient: MongoClient | null = null;
 let mongoDb: Db | null = null;
+let mongoConnectPromise: Promise<Db | null> | null = null;
 let persistenceQueue: Promise<void> = Promise.resolve();
 let mongoSeeded = false;
 
 async function getMongoDb(): Promise<Db | null> {
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri || !isMongoConfigured()) return null;
-  if (!mongoClient) {
+  if (mongoDb) return mongoDb;
+  if (mongoConnectPromise) return mongoConnectPromise;
+
+  mongoConnectPromise = (async () => {
+    const candidate = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      maxPoolSize: 5,
+    });
     try {
-      mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 5 });
-      await mongoClient.connect();
-      mongoDb = mongoClient.db(process.env.MONGODB_DB_NAME?.trim() || 'cloudops');
+      await candidate.connect();
+      mongoClient = candidate;
+      mongoDb = candidate.db(process.env.MONGODB_DB_NAME?.trim() || 'cloudops');
       markMongoConnectionState(true);
+      if (state.integrations) {
+        state.integrations.mongodb = getMongoStatus();
+      }
+      return mongoDb;
     } catch (error) {
+      await candidate.close().catch(() => undefined);
       mongoClient = null;
       mongoDb = null;
       markMongoConnectionState(false, error instanceof Error ? error.message : 'MongoDB connection failed');
+      if (state.integrations) {
+        state.integrations.mongodb = getMongoStatus();
+      }
       throw error;
+    } finally {
+      mongoConnectPromise = null;
     }
-  }
-  return mongoDb;
+  })();
+
+  return mongoConnectPromise;
 }
 
 async function hydrateStateFromMongo(): Promise<void> {
@@ -1015,6 +1035,10 @@ async function hydrateStateFromMongo(): Promise<void> {
     );
     mongoSeeded = true;
   }
+  state.integrations = {
+    ...state.integrations,
+    mongodb: getMongoStatus(),
+  };
 }
 
 function saveState(currentState: CloudOpsState): void {
@@ -1037,8 +1061,16 @@ function saveState(currentState: CloudOpsState): void {
         { upsert: true },
       );
       markMongoConnectionState(true);
+      state.integrations = {
+        ...state.integrations,
+        mongodb: getMongoStatus(),
+      };
     }).catch((error) => {
       markMongoConnectionState(false, error instanceof Error ? error.message : 'MongoDB write failed');
+      state.integrations = {
+        ...state.integrations,
+        mongodb: getMongoStatus(),
+      };
       console.error('[mongodb] Failed to persist CloudOps state:', error instanceof Error ? error.message : error);
     });
   }
@@ -1671,7 +1703,12 @@ export function createCloudOpsApiApp(options: CreateCloudOpsApiOptions = {}): ex
   });
 
   app.use('/api', async (req, res, next) => {
-    if (!process.env.MONGODB_URI?.trim() || req.path === '/metrics/stream' || skipExternalSync) return next();
+    const bypassMongo =
+      req.path === '/metrics/stream' ||
+      req.path === '/metrics' ||
+      req.path === '/health' ||
+      req.path === '/health/sync';
+    if (!isMongoConfigured() || bypassMongo || skipExternalSync) return next();
     try {
       await hydrateStateFromMongo();
       const originalJson = res.json.bind(res);

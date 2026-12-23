@@ -51,21 +51,35 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    apiJson<CloudOpsState>('/api/state')
-      .then((initial) => {
-        if (!active) return;
-        setState(initial);
-        setSelectedRunId(initial.pipelines[0]?.id ?? null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setErrorBanner(err instanceof Error ? err.message : 'Unable to reach CloudOps API.');
-        setLoading(false);
-      });
+    let retryTimer: number | null = null;
+
+    const loadInitialState = (attempt: number) => {
+      apiJson<CloudOpsState>('/api/state')
+        .then((initial) => {
+          if (!active) return;
+          setState(initial);
+          setSelectedRunId(initial.pipelines[0]?.id ?? null);
+          setErrorBanner(null);
+          setLoading(false);
+        })
+        .catch((err) => {
+          if (!active) return;
+          if (attempt < 1) {
+            retryTimer = window.setTimeout(() => loadInitialState(attempt + 1), 1500);
+            return;
+          }
+          setErrorBanner(err instanceof Error ? err.message : 'Unable to reach CloudOps API.');
+          setLoading(false);
+        });
+    };
+
+    loadInitialState(0);
 
     return () => {
       active = false;
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
     };
   }, []);
 
@@ -79,6 +93,9 @@ export default function App() {
       try {
         const next = JSON.parse(event.data) as CloudOpsState;
         setState(next);
+        if (next.integrations?.mongodb?.connected) {
+          setErrorBanner((prev) => (prev && prev.includes('MongoDB') ? null : prev));
+        }
       } catch {
         // Ignore malformed SSE tick
       }
@@ -89,7 +106,10 @@ export default function App() {
       if (pollTimer === null) {
         pollTimer = window.setInterval(() => {
           apiJson<CloudOpsState>('/api/state')
-            .then((next) => setState(next))
+            .then((next) => {
+              setState(next);
+              setErrorBanner((prev) => (prev && prev.includes('MongoDB') ? null : prev));
+            })
             .catch(() => {
               // Retry on next tick
             });
